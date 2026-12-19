@@ -59,6 +59,7 @@ async function setup(t,editor='https://editor.test'){
       }
       if(window.mode==='401')return new Response(null,{status:401})
       if(pathname==='/v1/status'){
+        if(window.mode==='unrelated')return Response.json({service:'another-app',protocol:1,paired:false})
         const paired=authorized&&window.mode!=='restarted'
         const capabilities={[searchParams.get('feature')]:{available:true}}
         return Response.json({service:'humanoit-companion',protocol:1,supportsRemember:window.mode!=='legacy',paired,capabilities:paired?capabilities:{}})
@@ -159,6 +160,85 @@ if(process.env.COMPANION_BROWSER==='1')test('missed and blocked device access re
   assert.equal(await page.evaluate(()=>requests().at(-1).authorized),true)
   assert.equal(await page.evaluate(()=>window.popups||0),0)
   await page.evaluate(()=>client.disconnect())
+  assert.deepEqual(errors,[])
+})
+
+if(process.env.COMPANION_BROWSER==='1')test('a readable Companion status while permission stays at prompt enables Connect without pairing',async t=>{
+  const {page,permission,load,errors}=await setup(t)
+  await permission('prompt')
+  await load()
+  const dialog=page.getByRole('dialog',{name:'Humanoit Companion'})
+  const guide=dialog.locator('.companion-access')
+  const request=guide.getByRole('button',{name:'Request access'})
+  const connect=dialog.getByRole('button',{name:'Connect',exact:true})
+  await page.evaluate(()=>{window.result=client.ensure('packages',{startup:true})})
+  await request.waitFor()
+  assert.deepEqual(await page.evaluate(()=>requests()),[])
+  await page.evaluate(()=>{window.mode='unrelated'})
+  await request.click()
+  await guide.getByText(/No prompt/).waitFor()
+  assert.equal(await connect.isVisible(),false)
+  await page.evaluate(()=>{window.mode='online'})
+  await guide.getByRole('button',{name:'Try again'}).click()
+  await dialog.getByText('Companion is running').waitFor({timeout:3000})
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await connect.waitFor()
+  assert.equal(await guide.isVisible(),false)
+  assert.equal(await page.evaluate(()=>client.connected||!!window.popups||requests().some(x=>x.authorized)),false)
+  await permission('denied')
+  await guide.getByText('Access to Companion is blocked').waitFor()
+  assert.equal(await connect.isVisible(),false)
+  await permission('prompt')
+  await request.waitFor()
+  await request.click()
+  await connect.click()
+  assert.equal(await page.evaluate(()=>result),true)
+  assert.equal(await page.evaluate(()=>window.popups),1)
+  await page.evaluate(()=>client.disconnect())
+  await load()
+  await page.evaluate(()=>{window.result=client.ensure('packages',{startup:true})})
+  await request.waitFor()
+  assert.deepEqual(errors,[])
+})
+
+if(process.env.COMPANION_BROWSER==='1')test('workspace startup rechecks a remembered connection when permission stays at prompt',async t=>{
+  const {page,permission,load,pair,errors}=await setup(t)
+  await permission('granted')
+  await load()
+  await pair()
+  await permission('prompt')
+  const dialog=page.getByRole('dialog',{name:'Humanoit Companion'})
+  const start=mode=>page.evaluate(mode=>{
+    sessionStorage.calls='[]'
+    window.mode=mode
+    window.result=client.ensure('packages',{startup:true})
+  },mode)
+  const probe={pathname:'/v1/status',method:'GET',authorized:false}
+
+  await load()
+  const before=await page.evaluate(()=>requests().length)
+  assert.equal(await page.evaluate(()=>resume()),false)
+  assert.equal(await page.evaluate(()=>requests().length),before)
+  await start('online')
+  await page.waitForFunction(()=>client.connected||document.querySelector('dialog[open]'))
+  assert.equal(await dialog.isVisible(),false)
+  assert.equal(await page.evaluate(()=>result),true)
+  assert.deepEqual(await page.evaluate(()=>requests()),[probe,{...probe,authorized:true}])
+  assert.equal(await page.evaluate(()=>window.popups||0),0)
+
+  // A failed identity check must leave the grant untouched and unsent.
+  await load()
+  await start('unrelated')
+  await dialog.getByRole('button',{name:'Request access'}).waitFor()
+  assert.deepEqual(await page.evaluate(()=>requests()),[probe])
+  assert.ok(await page.evaluate(()=>saved()))
+
+  // If Companion revoked the approval, only a fresh click can pair again.
+  await load()
+  await start('restarted')
+  await dialog.getByRole('button',{name:'Connect',exact:true}).waitFor()
+  assert.equal(await page.evaluate(()=>saved()),null)
+  assert.equal(await page.evaluate(()=>window.popups||0),0)
   assert.deepEqual(errors,[])
 })
 

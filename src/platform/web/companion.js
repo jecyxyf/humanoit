@@ -8,6 +8,7 @@ import {accessNotice} from '../../app/companion-access.js'
 import {newGrant,validGrant,loadGrant,saveGrant,forgetGrant,rememberPreference} from './companion-grant.js'
 
 const base='http://127.0.0.1:5868'
+const isCompanion=data=>data?.service==='humanoit-companion'&&data.protocol===1
 const features={
   packages:[null,companionPurpose],
   connection:[null,companionPurpose],
@@ -86,7 +87,7 @@ function approve(signal,remember,offline){
     send('/v1/status',null,{signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])})
       .then(response=>response.json()).then(data=>{
         if(done)return
-        if(data.service!=='humanoit-companion'||data.protocol!==1)throw Error()
+        if(!isCompanion(data))throw Error()
         if(remember&&data.supportsRemember===true)query.set('remember','1')
         popup.location.replace(base+'/connect?'+query+'#lang='+language())
       }).catch(()=>finish(null,offline))
@@ -101,8 +102,12 @@ const send=(path,token,options={})=>{
 
 export function createConnection(){
   let grant,services={},pending,session=new AbortController()
-  let remember=rememberPreference(),restoring,supportsRemember=false
-  const access=companionAccess(signal=>send('/v1/status',null,{signal}))
+  let remember=rememberPreference(),restoring,startupProbe,supportsRemember=false
+  const access=companionAccess(async signal=>{
+    const response=await send('/v1/status',null,{signal})
+    const data=response.ok?await response.json():null
+    return isCompanion(data)&&data.paired===false
+  })
   const offline=()=>access.unknown?
     'Check that Companion is running. In Chrome, open the site controls beside the address and allow Apps on device or Local network access.':
     'Check that Companion is running on this computer.'
@@ -185,7 +190,7 @@ export function createConnection(){
       const result=await send('/v1/status?feature='+key,previous?.token,{signal:AbortSignal.any([timeout,signal])})
       const data=result.ok?await result.json():null
       if(previous!==grant||signal.aborted||access.needed)return {}
-      if(result.status!==401&&(data?.service!=='humanoit-companion'||data.protocol!==1))throw Error()
+      if(result.status!==401&&!isCompanion(data))throw Error()
       supportsRemember=data?.supportsRemember===true
       if(previous&&data?.paired===true){
         const feature=data.capabilities?.[key]
@@ -274,6 +279,15 @@ export function createConnection(){
       return ok&&ensure(key,{signal,interactive,startup})
     }
     if(grant){
+      // A remembered approval can outlive the browser's access indication.
+      // On workspace startup only, check the public status once before
+      // presenting the saved approval to Companion for revalidation.
+      if(startup&&interactive&&key==='packages'&&remember&&grant.expires===null&&access.needed&&!access.denied){
+        const previous=grant
+        startupProbe??=access.request(session.signal,2500)
+        await startupProbe
+        if(signal?.aborted||previous!==grant)return false
+      }
       const result=await status(key,signal??new AbortController().signal)
       if(result.available)return true
     }
