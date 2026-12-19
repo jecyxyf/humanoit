@@ -11,6 +11,7 @@ import {lipService} from './services/lips.mjs'
 import {previewVersionPlugin} from './services/preview-version.mjs'
 import {webAssets} from './services/web-assets.mjs'
 import {coffeeRoutes} from './deploy/coffee.mjs'
+import {agentRoutes} from './deploy/agent.mjs'
 import {defineConfig} from 'vite'
 import {fileURLToPath} from 'node:url'
 // Several studios launch Vite against the same package. A second optimizer
@@ -19,8 +20,9 @@ const portIndex=process.argv.indexOf('--port')
 const port=portIndex>=0?process.argv[portIndex+1]:process.argv.find(a=>a.startsWith('--port='))?.slice(7)
 const devPort=5848
 const cacheKey=/^\d{1,5}$/.test(port)?port:String(devPort)
-function coffeeServer(server){
+function webRoutes(server){
   server.middlewares.use(coffeeRoutes())
+  server.middlewares.use(agentRoutes())
 }
 export default defineConfig(({mode,command})=>{
   const web=mode==='web'
@@ -37,14 +39,14 @@ export default defineConfig(({mode,command})=>{
     cacheDir:'node_modules/.vite-humanoit-'+cacheKey,
     base:web?'/':'./',worker:{format:'es',plugins:()=>[previewVersionPlugin(web)]},
     plugins:[previewVersionPlugin(web),...plugins,...(!web?[webAssets(false)]:[]),
-      {name:'humanoit-coffee',configureServer:coffeeServer,configurePreviewServer:coffeeServer}],
+      {name:'humanoit-web-routes',configureServer:webRoutes,configurePreviewServer:webRoutes}],
     // Prebundle the lazy wizard’s development JSX runtime so the first open
     // cannot trigger a second Vite optimization and reload the active editor.
     optimizeDeps:{include:['react','react-dom','react-dom/client','react/jsx-runtime','react/jsx-dev-runtime','lucide-react','clsx','tailwind-merge','three','three/addons/loaders/GLTFLoader.js','three/addons/loaders/OBJLoader.js','three/addons/loaders/DRACOLoader.js','three/addons/libs/meshopt_decoder.module.js','three/addons/controls/OrbitControls.js','three/addons/exporters/GLTFExporter.js','three/addons/exporters/OBJExporter.js','fflate','lucide','meshoptimizer/meshopt_simplifier.module.js','three-mesh-bvh']},
     server:{hmr:false,host:'127.0.0.1',port:devPort,strictPort:true,
       watch:{ignored:['**/output/**','**/tmp/hair-research/**']},
       // Local model assets, portraits and research output are never editor resources.
-      fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/tmp/hair-research/**']}},
+      fs:{deny:['.env','.env.*','*.{crt,pem}','**/agent.json','**/.git/**','**/tmp/hair-research/**']}},
     preview:{host:'127.0.0.1',port:5848,strictPort:true},
     build:{outDir:web?'output/web':'dist',copyPublicDir:false,target:'es2022',chunkSizeWarningLimit:800,
       rollupOptions:web?{

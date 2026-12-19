@@ -8,19 +8,22 @@ import {extname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {coffeeRoutes} from './coffee.mjs'
 import {usageRoutes} from './usage.mjs'
+import {agentRoutes} from './agent.mjs'
 
 const root=fileURLToPath(new URL('../output/web/',import.meta.url))
 const types={'.js':'text/javascript','.zip':'application/zip','.html':'text/html; charset=utf-8','.css':'text/css','.wasm':'application/wasm',
   '.json':'application/json','.txt':'text/plain; charset=utf-8','.png':'image/png','.webp':'image/webp',
   '.jpg':'image/jpeg','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml'}
 
-export function webServer(download,coffeeOptions,usageOptions){
+export function webServer(download,coffeeOptions,usageOptions,agentFile){
   const coffee=coffeeRoutes(coffeeOptions)
+  const agent=agentRoutes(agentFile)
   let usage
   try{usage=usageRoutes(usageOptions)}
   catch(error){console.error('Usage storage unavailable',error.code||error.message)}
   const server=createServer(async(req,res)=>{
     try{
+      if(req.url.startsWith('/agent/'))return await agent(req,res)
       if(req.url==='/usage'&&usage)return res.writeHead(307,{Location:'/usage/'}).end()
       if(req.url==='/activity'||req.url.startsWith('/usage/')){
         if(!usage)return res.writeHead(404,{'Cache-Control':'no-store'}).end()

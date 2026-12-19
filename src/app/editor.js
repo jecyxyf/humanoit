@@ -264,6 +264,7 @@ const ctx={
     ctx.beforeFootTests=null
     ctx.footCloseUp=null
     if(newProject){
+      ctx.inspector.resetAgent(assistantSignal)
       ctx.resumeDynamic=null
       if(ctx.assistant.enabled&&!ctx.assistant.openingProject(assistantSignal))ctx.assistant.leaveProject()
     }

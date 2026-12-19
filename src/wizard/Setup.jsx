@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {Box,ChevronRight,Copy,Images,Link2} from 'lucide-react'
+import {Box,ChevronRight,Copy,Images,Link2,Sparkles} from 'lucide-react'
 import {getIntegrationStatus} from '../app/api-keys.js'
 import {ensureCompanion} from '../platform/companion.js'
 import './setup.css'
@@ -52,11 +52,11 @@ function Pairing({assistant,settings}){
     title={hint}>
     <Link2 size={16}/>
     <span><strong>MCP<em data-ready={ready}>{detail}<ChevronRight size={12}/></em></strong>
-      <small>{ready?'Chats and images accessible.':waiting?'Open settings to reconnect or renew.':'Pair to share chats and images.'}</small></span>
+      <small>{ready?'Chats and images accessible.':waiting?'Open settings to reconnect or renew.':'External assistant (optional)'}</small></span>
   </button>
 }
 
-export function Setup({state,act,assistant,handoff,onSettings,notify,allowGeneration,setAllowGeneration}){
+export function Setup({state,act,assistant,handoff,onSettings,onAgent,notify,allowGeneration,setAllowGeneration}){
   const [,refresh]=useState(0)
   useEffect(()=>{
     const update=()=>refresh(n=>n+1)
@@ -110,6 +110,7 @@ export function Setup({state,act,assistant,handoff,onSettings,notify,allowGenera
       allowed={state.tripo} toggle={toggle} requesting={pending}>
       Detailed head scan on approval · Paid
     </Provider>
+    <button type="button" className="secondary" onClick={onAgent}><Sparkles size={14}/>Built-in Agent</button>
     <Pairing assistant={assistant} settings={onSettings}/>
     <button type="button" className="hw-copy" onClick={copy} aria-label="Copy LLM instructions"
       aria-describedby={pairing?'hw-pair-code':undefined}

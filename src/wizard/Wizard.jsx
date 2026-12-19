@@ -67,7 +67,7 @@ function Wizard({ctx,close}){
         event.type==='new'?newWizard():dispatch(event))
       if(event.type==='reject'&&next.nodes[event.nodeId].decision==='rejected')
         notify(<><b translate={isPiece(event.nodeId)?'no':undefined}>{next.nodes[event.nodeId].title}</b> rejected. Your feedback and the other fits are saved.</>)
-      if(event.type==='start'&&!next.instructionsCopied)notify('References saved. Copy the LLM instructions above and paste them into your assistant’s chat.')
+      if(event.type==='start'&&!next.instructionsCopied)notify('References saved. Continue with the built-in Agent or copy instructions for an external assistant.')
       if(approving)notify(next.nodes.head.job==='scan'?'10 views approved. Tripo is building the head mesh.':
         next.tripo?'10 views approved. Check Head for the next scan step.':'10 views approved. Body, Head, Hair and Clothing are ready for your agent.')
       return next
@@ -125,6 +125,7 @@ function Wizard({ctx,close}){
       <button className="tool" aria-label="Back to editor" title="Back to editor · Wizard saved in this browser" onClick={close}><X size={18}/></button>
     </header>
     <Setup key={'setup'+state.id} {...props} assistant={ctx.assistant} handoff={handoff} onSettings={ctx.preferences}
+      onAgent={()=>{close();ctx.inspector.openAgent(state.id)}}
       allowGeneration={state.allowGeneration} setAllowGeneration={enabled=>submit({type:'generation',enabled})}/>
     <Graph key={state.id} navigation={navigation} phase={phase} locale={locale} {...props}/>
     {message&&<button className="hw-notice" role="status" onClick={()=>setMessage('')}>{message}<X size={14}/></button>}
