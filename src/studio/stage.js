@@ -4,6 +4,7 @@ import {tearDetail} from '../clothing/tear-render.js'
 import {previewGeometry} from '../clothing/preview-geometry.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {editorMouseControls} from './view.js'
 import {createFigure,isDynamicFrame} from './figure.js'
 import {studioSeat} from './seat.js'
 import {createFloor} from './floor.js'
@@ -87,16 +88,7 @@ export async function createStage(host,body,{panOnDrag=false}={}){
   orbit.zoomToCursor=true;orbit.zoomSpeed=.75
   const panSpeed=panOnDrag?1:.76
   orbit.panSpeed=panSpeed;orbit.rotateSpeed=.68
-  if(panOnDrag){
-    orbit.screenSpacePanning=true
-    orbit.mouseButtons.LEFT=T.MOUSE.PAN
-    // OrbitControls swaps pan and rotate for Shift/Ctrl/Cmd. Keep those
-    // drags panning and preserve Alt orbit when using a hair brush.
-    renderer.domElement.addEventListener('pointerdown',e=>{
-      if(e.button!==0||e.pointerType==='touch')return
-      orbit.mouseButtons.LEFT=e.altKey||e.shiftKey||e.ctrlKey||e.metaKey?T.MOUSE.ROTATE:T.MOUSE.PAN
-    },true)
-  }
+  if(panOnDrag)editorMouseControls(orbit)
   const light=makeLight(scene),floor=createFloor(renderer,scene,{key:light.key})
   const figure=await createFigure(body),wire=createWire(body,figure.mesh)
   figure.surface.material.addEventListener('bodytexture',()=>render())

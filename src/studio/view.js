@@ -26,6 +26,21 @@ export function readViewpoint(view){
   }
   return saved
 }
+
+export function editorMouseControls(orbit){
+  orbit.screenSpacePanning=true
+  orbit.mouseButtons.LEFT=T.MOUSE.PAN
+  orbit.mouseButtons.RIGHT=T.MOUSE.ROTATE
+  // Compensate for OrbitControls swapping pan and rotate on Shift/Ctrl/Cmd.
+  // Alt-left still orbits while using a brush. Right always orbits.
+  orbit.domElement.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')return
+    const swap=e.shiftKey||e.ctrlKey||e.metaKey
+    if(e.button===0)orbit.mouseButtons.LEFT=e.altKey||swap?T.MOUSE.ROTATE:T.MOUSE.PAN
+    if(e.button===2)orbit.mouseButtons.RIGHT=swap?T.MOUSE.PAN:T.MOUSE.ROTATE
+  },true)
+}
+
 export function cameraTools(stage,host){
   const {orbit,render}=stage
   const v=new T.Vector3(),dir=new T.Vector3()

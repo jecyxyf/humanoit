@@ -348,6 +348,7 @@ export default {
   'Export material maps':'导出材质贴图','Baking textures…':'正在烘焙贴图…',
   'The export includes the integrated outfit and uses OpenGL normals. Maps remain editable in the project.':'导出内容包括一体化穿搭，法线采用 OpenGL 格式。项目中的贴图仍可编辑。',
   'Click':'点击','Place point':'放置点','Drag':'拖动','Alt + drag':'Alt + 拖动','Hold controls':'按住控件',
+  'Left drag':'左键拖动','Right drag':'右键拖动',
   'Exit':'退出','Hold / drag':'按住或拖动','Add point':'添加点','Shift + drag':'Shift + 拖动',
   'Ctrl + click':'Ctrl + 点击','Toggle point':'切换点的选中状态','Alt + click':'Alt + 点击',
   'Whole face':'整个面部','Whole body':'整个身体','Face + body':'面部与身体','Skip mirror':'跳过镜像',

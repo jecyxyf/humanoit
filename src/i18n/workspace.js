@@ -70,7 +70,7 @@ export default {
 
   // Keyboard and mouse help
   'Shortcuts and help':'快捷键与帮助','Using Humanoit Editor':'Humanoit 编辑器使用指南',
-  'Drag the preview':'拖动预览画面','Drag the gizmo or Alt + drag':'拖动导航球或按住 Alt 拖动',
+  'Left drag in the preview':'在预览区按住左键拖动','Right drag, Alt + left drag or drag the gizmo':'右键拖动、Alt + 左键拖动或拖动导航球',
   'Wheel / pinch':'滚动滚轮或双指缩放','Axis gizmo':'坐标轴导航球','Click an axis to snap':'点击坐标轴对齐视图',
   'Axis views':'轴向视图','1 Front · 3 Side · 7 Top':'1 正面 · 3 侧面 · 7 顶部','Opposite view':'反向视图',
   'Switch projection':'切换投影方式','Frame body':'全身入镜','Find controls':'查找控件',

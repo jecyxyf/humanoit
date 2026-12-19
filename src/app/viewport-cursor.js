@@ -1,21 +1,21 @@
 import {div,h,span} from './ui.js'
 import './viewport-cursor.css'
 
-// OrbitControls swaps rotate and pan on Shift/Ctrl/Meta. The editor sets
-// its own left button in stage.js, while Custom mesh uses Three's defaults.
+// The editor sets its own mouse buttons in stage.js. Custom mesh uses
+// Three's defaults, including the Shift/Ctrl/Meta pan and rotate swap.
 function gesture(e,studio){
   const swap=e.shiftKey||e.ctrlKey||e.metaKey
-  if(e.type==='pointerdown'&&e.button===2)return swap?'rotate':'pan'
+  if(e.type==='pointerdown'&&e.button===2)return studio||swap?'rotate':'pan'
   if(e.type==='pointerdown'&&e.button===1)return 'zoom'
   return !swap&&(!studio||e.altKey)?'rotate':'pan'
 }
 
-function shortcuts(ctx,canvas){
+function shortcuts(ctx,canvas,alt){
   if(!ctx)return [
     ...(canvas.classList.contains('pinning')?[['Click','Place point']]:[]),
     ['Drag','Rotate'],['Shift / Ctrl','Pan']
   ]
-  const orbit=['Alt + drag','Rotate']
+  const orbit=[alt?'Alt + drag':'Right drag','Rotate']
   if(ctx.dom.finder.active)return [['Click','Hold controls'],orbit,['Esc','Exit']]
   if(ctx.adding&&ctx.tab==='Face'&&ctx.sub==='Precision'&&ctx.precision?.mode==='Smooth'){
     const mode=ctx.precision.brush.mode
@@ -33,7 +33,7 @@ function shortcuts(ctx,canvas){
   }
   if(ctx.tab==='Hair')return [orbit,['Wheel','Zoom']]
   if(canvas.parentNode.dataset.garmentTool)return [orbit,['Shift / Ctrl','Pan']]
-  return [['Drag','Pan'],orbit,['Wheel','Zoom']]
+  return [['Left drag','Pan'],orbit,['Wheel','Zoom']]
 }
 
 // This only observes input. A tool can consume a press in capture phase,
@@ -64,7 +64,7 @@ export function viewportCursor(controls,ctx=null){
 
     hint.hidden=false
     hint.classList.toggle('held',!!(drag||e.altKey||e.shiftKey||ctrl))
-    const keys=shortcuts(ctx,canvas)
+    const keys=shortcuts(ctx,canvas,e.altKey)
     const paired=ctrl&&e.shiftKey&&keys.some(([key])=>key==='Ctrl + Shift')
     function active(key,label){
       if(drag)return mode===label.toLowerCase()
