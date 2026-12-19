@@ -2,6 +2,7 @@ import {boneTwist,poseDrag,mirrorRotation} from '../posing/ik.js'
 import {Quaternion,Vector3} from 'three'
 import {clamp,div,pressed,span,tool} from './ui.js'
 import {restoreKeys} from './reset.js'
+import {t} from '../i18n/index.js'
 import './pose-gizmo.css'
 
 const axes=[new Vector3(1,0,0),new Vector3(0,1,0),new Vector3(0,0,1)]
@@ -101,7 +102,7 @@ function gizmo(f,active,grip){
       '<path class="axis-line far" d="'+path(circle.slice(0,33))+'"/>'+
       '<path class="axis-line" d="'+path(circle.slice(32))+'"/>'+
       (active?'<circle class="twist-grip" cx="'+x+'" cy="'+y+'" r="4"/>':'')+
-      '<path data-pose-handle="twist" class="axis-target" d="'+path(circle)+'Z"><title>Drag to twist this bone</title></path></g>'
+      '<path data-pose-handle="twist" class="axis-target" d="'+path(circle)+'Z"><title>'+t('Drag to twist this bone')+'</title></path></g>'
   }
   let out=''
   for(const [k,{dir,tip,depth,label,color}] of f.arrows.entries()){
@@ -110,7 +111,7 @@ function gizmo(f,active,grip){
     const key='move'+k,d=path([add(f.origin,dir,8),tip])
     out+='<g class="pose-axis'+(active===key?' active':'')+'" style="--axis:'+color+'">'+
       '<path class="axis-line" '+(depth?'stroke-dasharray="4 4"':'')+' d="'+d+'"/>'+
-      '<path data-pose-handle="'+key+'" class="axis-target" d="'+d+'"><title>Move '+label+'</title></path>'+
+      '<path data-pose-handle="'+key+'" class="axis-target" d="'+d+'"><title>'+t('Move '+label)+'</title></path>'+
       '<path data-pose-handle="'+key+'" class="arrow-head" d="'+tipPath+'"/>'+
       '<text x="'+(tip[0]+dir[0]*10)+'" y="'+(tip[1]+dir[1]*10+4)+'">'+label+'</text></g>'
   }

@@ -253,7 +253,7 @@ export function dynamics(ctx){
     const revert=button('Revert',()=>preview(projectWeight(),'commit'),'RotateCcw','secondary')
     ctx.watch(()=>{apply.disabled=revert.disabled=testWeight==null})
     return [
-      range('Weight',read,preview,0,300),
+      range('Body weight',read,preview,0,300),
       div('dyn-actions',...[0,100,200,300].map(x=>button(x+'%',()=>preview(x,'commit'),'','secondary'))),
       div('dyn-actions',apply,revert),
       info('Leaving Load discards the preview. Apply weight to change the project and update the next bake.')

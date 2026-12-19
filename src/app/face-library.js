@@ -1,4 +1,5 @@
 import {attr,button,choose,div,h,info,pressed,span,titleRow,toggle,tool} from './ui.js'
+import {t} from '../i18n/index.js'
 import {stateFor} from './runtime.js'
 import {captureFace,useFace,sameFace,presetCards,selectedFace,setFaceIdentity} from './face-recipe.js'
 import {faceCards} from '../head/catalog.js'
@@ -133,7 +134,7 @@ export function faceLibrary(ctx){
       ['Update from current face'+suffix,'Save',()=>update(row,local,scope)],
       ['Rename face'+suffix,'FileText',()=>nameFace(null,row.name,row,local)],
       ['Remove face'+suffix,'Trash2',async()=>{
-        if(!window.confirm('Remove “'+row.name+'” from '+scope+'? The active face and saved copies will stay unchanged.'))return
+        if(!window.confirm(t('Remove “{name}” from {scope}? The active face and saved copies will stay unchanged.',{name:row.name,scope:t(scope)})))return
         try{
           if(local)projectEdit(rows.filter(x=>x.id!==row.id))
           else{await removeFace(row.id);if(list.isConnected)ctx.panel(true)}
@@ -143,9 +144,10 @@ export function faceLibrary(ctx){
   }
   let cards=[]
   function tile({row,project,personal}){
-    const pick=attr(button('',()=>apply(row),'','saved-face-pick',row.name),{'aria-label':'Use face · '+row.name})
+    const saved=project||personal
+    const pick=attr(button('',()=>apply(row),'','saved-face-pick',saved?'':row.name),{'aria-label':'Use face · '+row.name})
     if(row.thumb)pick.append(attr(h('img'),{alt:'',src:row.thumb,draggable:false}))
-    pick.append(span('',row.name))
+    pick.append(saved?attr(span('',row.name),{translate:'no',title:row.name}):span('',row.name))
     if(!project&&!personal)return div('saved-face',pick)
     const menu=tool('Ellipsis','Face options · '+row.name,()=>ctx.showMenu(menu,[
       ...(personal?actions(personal,false,!!project):[]),

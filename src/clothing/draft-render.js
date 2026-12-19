@@ -1,5 +1,6 @@
 import {sampleEdge,edgeLength} from './pattern.js'
 import {panelBounds,reversedSeam} from './draft-tools.js'
+import {t} from '../i18n/index.js'
 
 export function svgElement(tag,attrs={},label=null){
   const node=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -21,7 +22,7 @@ export function drawDraft(svg,{pattern,view,selection:sel,mode,drawn,pending,cur
   const text=(x,y,t,fill)=>svgElement('text',{x,y,fill,'text-anchor':'middle',class:'draft-text'},t)
   function hit(el,panel,type,index,tip) {
     el.dataset.panel=panel.id;el.dataset[type]=index
-    el.append(svgElement('title',{},tip))
+    el.append(svgElement('title',{},type==='edge'?tip:t(tip)))
     return el
   }
   const sewn=new Map(pattern.panels.map(p=>[p.id,new Set()]))
@@ -66,7 +67,7 @@ export function drawDraft(svg,{pattern,view,selection:sel,mode,drawn,pending,cur
         content.append(text(Math.max(31,Math.min(width-31,x)),y,Number(distance.toFixed(1))+' mm',specific?accent:'#c0cddd'))
       }
       const path=svgElement('path',{d,class:'draft-edge'})
-      target.append(hit(path,p,'edge',i,tag+' · '+distance.toFixed(1)+' mm'+(seam?' · Sewn':'')))
+      target.append(hit(path,p,'edge',i,tag+' · '+distance.toFixed(1)+' mm'+(seam?' · '+t('Sewn'):'')))
       if(mode!=='sew'&&mode!=='curve'&&mode!=='draw'){
         const chosen=active&&sel.point===i
         handles.append(dot(point,chosen?4.8:active?3.7:2.8,chosen?accent:'#1a2029',active?accent:muted))

@@ -3,18 +3,21 @@
 import {editorName} from './brand.js'
 import {h,div,span,icon,attr,button,tool} from '../ui.js'
 import {catalog,projectStore} from '../project-catalog.js'
+import {t} from '../../i18n/index.js'
 import {hasNewContent} from '../../platform/content.js'
 import './project-bar.css'
 
-const pathOf=p=>p.file?p.path??(p.folder??projectStore.folder)+p.file:p.id?'Saved in this browser':'Unsaved project'
+const pathOf=p=>p.file?p.path??(p.folder??projectStore.folder)+p.file:t(p.id?'Saved in this browser':'Unsaved project')
 
 function projectList(ctx,anchor){
   const dialog=attr(h('dialog','pg-project-list'),{'aria-label':'Switch project'})
   const list=div('pg-project-options')
   const opened=ctx.files.projects()
   function option(row,action){
-    return button(row.name,()=>{dialog.close();action()},row.current?'Check':'BriefcaseBusiness',
+    const item=button(row.name,()=>{dialog.close();action()},row.current?'Check':'BriefcaseBusiness',
       'pg-project-option',row.name+' · '+pathOf(row))
+    item.translate=false
+    return item
   }
   list.append(span('pg-welcome-section-label','Open projects'),
     ...opened.map(p=>option(p,()=>ctx.files.switchTo(p.session))))
@@ -69,6 +72,7 @@ export function projectBar(ctx){
     if(value&&value!==ctx.s.name)ctx.edit(s=>s.name=value,'commit',{scene:false})
   }
   name.onkeydown=e=>{
+    if(e.isComposing)return
     if(e.key==='Enter')name.blur()
     if(e.key==='Escape'){e.stopPropagation();name.value=ctx.s.name;name.blur()}
   }
@@ -104,8 +108,10 @@ export function projectBar(ctx){
   const widgets=new Map()
   function widget(session){
     const label=button('',()=>ctx.files.switchTo(session),'','pg-project-tab-name')
+    label.translate=false
     label.ondblclick=()=>{if(label.getAttribute('aria-current')==='true')ctx.renameProject()}
     const close=tool('X','Close project',()=>ctx.files.close(session),'pg-project-close')
+    close.translate=false
     const el=div('pg-project-tab',label,close)
     tabs.append(el)
     const item={el,label,close}
@@ -120,18 +126,16 @@ export function projectBar(ctx){
     }
     for(const p of projects){
       const {el,label,close}=widgets.get(p.session)||widget(p.session)
-      if(label.textContent!==p.name){
-        label.replaceChildren(span('',p.name))
-        close.title='Close '+p.name
-        close.setAttribute('aria-label',close.title)
-      }
+      if(label.textContent!==p.name)label.replaceChildren(span('',p.name))
+      const hint=t('Close {name}',{name:p.name})
+      if(close.title!==hint)attr(close,{title:hint,'aria-label':hint})
       const title=p.name+' · '+pathOf(p)
       if(label.title!==title)label.title=title
       el.classList.toggle('active',p.current)
       if(label.ariaCurrent!==String(p.current))label.ariaCurrent=String(p.current)
       if(p.current){
         const title=p.name+' · Humanoit Editor'
-        if(document.title!==title)document.title=title
+        if(document.title!==title&&document.title!==p.name+' · '+t('Humanoit Editor'))document.title=title
         if(selected!==p.session){
           selected=p.session
           reveal()
@@ -139,5 +143,6 @@ export function projectBar(ctx){
       }
     }
   }
+  document.addEventListener('humanoit-language',update)
   return {root,update}
 }

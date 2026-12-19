@@ -13,6 +13,8 @@ import {isRigged} from '../rig/schema.js'
 
 const color=e=>e.gap==null?'#adafb5':Math.abs(e.gap)<=4?'#51dfac':e.gap>0?'#ff695c':'#50bbff'
 const percent=x=>Number.isFinite(x)?(100*x).toFixed(1)+'%':'—'
+// Keep each label in its own text node so language changes also update mixed readouts.
+const separated=(labels,separator)=>labels.flatMap((label,i)=>i?[separator,label]:[label])
 const signature=s=>JSON.stringify([s.detail,s.angles,s.targets,s.pose,s.fittedArms,s.translations,s.amount,s.custom,s.look.renderStyle,s.look.animeFace,s.look.shade,s.look.sideArmPose,s.head?.expression,s.digits,s.sourceRaw,s.correctives,s.blend])
 
 function overlapTable(columns){
@@ -129,7 +131,7 @@ export function referenceOutline(ctx,pairs,inspect){
     bodyKey=signature(ctx.s)
     const scores=views.map(v=>v.score(ctx.model))
     const labels=views.map((v,i)=>v.angle+(v===side&&alternate?' (posed)':'')+' '+(first?.[i]!=null?percent(first[i])+' → ':'')+percent(scores[i]))
-    summary.textContent=labels.join('  ·  ')
+    summary.replaceChildren(...separated(labels,'  ·  '))
     const blocked=ctx.body.controls.filter(c=>pinned(ctx.s,c.id)).map(c=>c.label)
     const bounds=limits(ctx.s.detail)
     const warnings=[...skipped]
@@ -146,8 +148,8 @@ export function referenceOutline(ctx,pairs,inspect){
     if(views.length<2)warnings.push('Only one view is checked.')
     const pitch=views.map(v=>v.lens?.pitch??0)
     if(Math.max(...pitch)-Math.min(...pitch)>8)warnings.push('Camera pitch differs by over 8°. Check alignment before shaping.')
-    if(bounds.length)warnings.push('At limit · '+bounds.join(', '))
-    if(blocked.length)warnings.push('Pinned · '+blocked.join(', '))
+    if(bounds.length)warnings.push(['At limit',' · ',...separated(bounds,', ')])
+    if(blocked.length)warnings.push(['Pinned',' · ',...separated(blocked,', ')])
     title.textContent='Fit details'+(warnings.length?' ('+warnings.length+')':'')
     // Regional rasterization and hand tracing are intentionally lazy. A
     // closed panel can skip many updates and only measures the latest one.
@@ -242,8 +244,8 @@ export function referenceOutline(ctx,pairs,inspect){
         const loss=views.filter((v,i)=>after[i]!=null&&after[i]<before[i]-.002)
         const invalid=!support.valid(m)||loss.length>0
         preview={detail:candidate.detail,edges:edgeSamples(outlineRows(ctx.body,m,views))}
-        status.textContent=invalid?(loss.length?'Check '+loss.map(v=>v.angle).join(' and ')+' · Outline loss exceeds 0.2 points':'Check foot contact'):
-          edge.region+' · White preview · '+after.map((n,i)=>views[i].angle+' '+percent(n)).join('  ')
+        if(invalid)status.textContent=loss.length?'Check '+loss.map(v=>v.angle).join(' and ')+' · Outline loss exceeds 0.2 points':'Check foot contact'
+        else status.replaceChildren(edge.region,' · ','White preview',' · ',...separated(after.map((n,i)=>views[i].angle+' '+percent(n)),'  '))
         accept.disabled=invalid||!values.some(Boolean)
       }catch(error){
         accept.disabled=true
@@ -284,7 +286,7 @@ export function referenceOutline(ctx,pairs,inspect){
       const controls=profileControls(ctx.s,edges,edge)
       const names=controls.params.map(p=>p.label)
       legend.hidden=true
-      status.textContent=edge.region+' · '+Math.abs(edge.gap).toFixed(1)+' mm '+(edge.gap<0?'inside':'outside')+' · '+names.join(', ')
+      status.replaceChildren(edge.region,' · ',Math.abs(edge.gap).toFixed(1)+' mm '+(edge.gap<0?'inside':'outside'),' · ',...separated(names,', '))
       if(!names.length){
         status.textContent=edge.region+(ctx.s.custom?' · No supported adjustment here. Check Side coverage and control limits.':' · Enable Body → Sculpt to adjust this region.')
         return

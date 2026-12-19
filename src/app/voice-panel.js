@@ -122,6 +122,7 @@ export function voiceLibrary(ctx){
     range.onchange=()=>{if(resume)api.start(1,+range.value);resume=false}
     range.onpointercancel=()=>{resume=false}
     const track=span('motion-heading',basename(item.name))
+    track.translate=false
     track.title=item.name
     const label=span('motion-sub')
     const keep=button('Keep this frame',api.keep,'Check','secondary fill')
@@ -136,6 +137,7 @@ export function voiceLibrary(ctx){
         if(slot===key)return api.play()
         api.stop();key=slot;ctx.panel(true);api.start(1,0)
       },'Play','motion-item',take.name)
+      pick.translate=false
       pick.append(span('motion-seconds',timecode(take.duration)))
       pressed(pick,slot===key)
       const remove=tool('Trash2','Remove '+take.name,()=>{
@@ -154,14 +156,15 @@ export function voiceLibrary(ctx){
     return ()=>{
       const {active,playing,loading,time,measuredRate,cached,buffering}=api.state()
       const text=playing?'Pause voice':'Play voice'
-      if(play.title!==text){
+      if(play.dataset.action!==text){
+        play.dataset.action=text
         play.replaceChildren(icon(playing?'Pause':'Play'))
         play.setAttribute('aria-label',play.title=text)
       }
       const status=loading?'Preparing motion…':buffering?'Seeking…':playing?'Playing':cached?'Baked · Cached':'Voice take'
-      if(label.textContent!==status)label.textContent=status
+      if(label.dataset.status!==status){label.dataset.status=status;label.textContent=status}
       const fps=playing?(measuredRate?measuredRate+' fps live':''):voiceFps+' fps face'
-      if(meter.textContent!==fps)meter.textContent=fps
+      if(meter.dataset.rate!==fps){meter.dataset.rate=fps;meter.textContent=fps}
       stop.disabled=!active&&!loading;keep.disabled=!active||loading||buffering;play.disabled=loading
       clock.textContent=timecode(time)+' / '+timecode(item.duration)
       range.value=time

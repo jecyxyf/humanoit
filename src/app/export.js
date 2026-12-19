@@ -8,15 +8,17 @@ import {assemblyProjectFiles} from './storage.js'
 import {zipSync,strToU8} from 'fflate'
 import {capture} from './photo.js'
 import {measurementRows} from './measurement-report.js'
+import {interpolate,t} from '../i18n/index.js'
 const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"'
-function wardrobeNote({included,omitted}){
+// Keep archive notes in English. Only on-screen notifications pass t.
+function wardrobeNote({included,omitted},format=interpolate){
   const names=items=>items.map(({name,type,inactiveMarks:n})=>{
     const label=(name||type).replace(/[\r\n]/g,' ')
-    return n?label+' ('+n+' inactive damage '+(n===1?'mark':'marks')+')':label
+    return n?label+format(n===1?' ({count} inactive damage mark)':' ({count} inactive damage marks)',{count:n}):label
   }).join(', ')
   const lines=[]
-  if(included.length)lines.push('Included '+names(included)+'.')
-  if(omitted.length)lines.push('Omitted '+names(omitted)+'. No visible mesh.')
+  if(included.length)lines.push(format('Included {items}.',{items:names(included)}))
+  if(omitted.length)lines.push(format('Omitted {items}. No visible mesh.',{items:names(omitted)}))
   return lines.join(' ')
 }
 export function measurements(ctx){
@@ -52,7 +54,7 @@ async function exportStill(ctx,kind,download){
     const {exportAnimation,exportGame}=await import('../rig/local.js')
     const write=kind==='game'?exportGame:exportAnimation
     const bytes=await write(ctx,name,animationReport)
-    if(clothing)ctx.notify(wardrobeNote(animation)+(animation.included.length?' Live cloth and skin response stay in Humanoit.':''))
+    if(clothing)ctx.notify(wardrobeNote(animation,t)+(animation.included.length?t(' Live cloth and skin response stay in Humanoit.'):''))
     return download(bytes,name+'-'+kind+'.glb','model/gltf-binary')
   }
   if(isCharacterFile(kind)){
@@ -112,7 +114,7 @@ async function exportStill(ctx,kind,download){
     return saved
   }
   const bytes=await glb(ctx.stage,name,ctx.resolution,null,posedOptions)
-  if(clothing)ctx.notify(wardrobeNote(posed)+' Posed bind. Live cloth and skin response stay in Humanoit.')
+  if(clothing)ctx.notify(wardrobeNote(posed,t)+t(' Posed bind. Live cloth and skin response stay in Humanoit.'))
   return download(bytes,name+'.glb','model/gltf-binary',{covered:s.engine==='epic'})
   })
 }

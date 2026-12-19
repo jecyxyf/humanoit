@@ -218,7 +218,7 @@ export function createPanel(ctx,ui,load,signal,onGroom){
     }catch(e){msg.textContent=e.message}
   },'Scan','secondary fill')
 
-  const servicesNote=info(''),description=info(''),fitHint=info(''),varyHint=info('One paid Nano Banana image request.')
+  const servicesNote=info(''),description=attr(info(''),{translate:'no'}),fitHint=info(''),varyHint=info('One paid Nano Banana image request.')
   const extras=div('groom-views')
   const savedViews=h('details','hair-angles',h('summary','','Saved references'),extras)
   savedViews.ontoggle=async()=>{

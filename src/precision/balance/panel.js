@@ -35,7 +35,8 @@ export function faceBalance({rig,data,current,look=()=>({}),paint,apply,preview,
   const triggerState=span('bal-state')
   trigger.append(triggerState)
   root.append(trigger,body)
-  const modes=['Off','Guides','Auto'].map(name=>button(name,()=>setMode(name)))
+  const modeNames=['Off','Guides','Auto']
+  const modes=modeNames.map(name=>button(name,()=>setMode(name)))
   const show=tool('Eye','Show or hide guides',()=>{visible=!visible;refresh();paint()})
   const mask=button('RF mask',()=>{stencil=!stencil;refresh();paint()},'VenetianMask')
   const reference=select('Balance reference',[],'',v=>{
@@ -339,7 +340,7 @@ export function faceBalance({rig,data,current,look=()=>({}),paint,apply,preview,
     strengthRow.firstChild.textContent=live?'Blend':'Strength'
     strengthRow.querySelector('input').setAttribute('aria-label',live?'Balance Blend':'Balance Strength')
     measurement.textContent=previewRatios?'Preview':'Current'
-    modes.forEach(b=>pressed(b,b.textContent===mode))
+    modes.forEach((b,i)=>pressed(b,modeNames[i]===mode))
     pressed(show,visible);pressed(mask,stencil)
     const locked=!enabled.has('outline')
     pressed(lock,locked)

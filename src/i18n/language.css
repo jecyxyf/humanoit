@@ -1,0 +1,39 @@
+/* Keep button labels and numeric readouts legible without changing the scene. */
+html:lang(zh-CN) {
+  --pg-interface-font:"IBM Plex Sans","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+}
+select.interface-language {
+  flex:none;
+  margin-left:auto;
+  min-height:28px;
+  max-width:108px;
+  padding:3px 5px;
+  border-radius:5px;
+  border:1px solid var(--pg-border-2);
+  background:var(--pg-raised);
+  color:var(--pg-text);
+  font:500 12px/1.4 var(--pg-interface-font);
+  cursor:pointer;
+}
+select.interface-language:focus-visible {outline:2px solid var(--pg-accent);outline-offset:2px}
+.pg-welcome-preferences {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.pg-welcome-preferences button.about-link {align-self:center;margin:0}
+.settings-editor>.setting-row:first-child {margin-bottom:16px}
+html:lang(zh-CN) :is(.pg-welcome-start-title,.pg-welcome-project-name,.pg-welcome-main-title,.pg-welcome-brand-sub,.pg-welcome-section-label,.section-title,.modal-top h2) {
+  letter-spacing:normal;
+  line-height:1.45;
+}
+html:lang(zh-CN) :is(.hint,.note,.pg-project-hint,.pg-welcome-empty-desc,.settings-page) {
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
+html:lang(zh-CN) :is(.settings-item,.settings-group,.subtabs button,.pg-welcome-start-btn,.library-entry) {
+  letter-spacing:normal;
+}
+html:lang(zh-CN) .tool-panel .subtabs button {padding-inline:4px}
+html:lang(zh-CN) .library-entry {font-size:12px}
+html:lang(zh-CN) .pg-welcome-start-desc {font-size:12px}
+@container stage (max-width:670px) {
+  html:lang(zh-CN) .show-clothes .tlabel:after {content:"服装"}
+  html:lang(zh-CN) .show-hair .tlabel:after {content:"头发"}
+}

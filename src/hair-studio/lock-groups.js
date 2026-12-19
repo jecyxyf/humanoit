@@ -83,6 +83,7 @@ export function lockGroups(ctx,ui,area){
     ...groups.map((group,i)=>[i,group.name+' · '+group.guides.length])],'all',recall)
   mask.style.flex='1'
   const dropdown=mask.querySelector('select')
+  for(const option of Array.from(dropdown.options).slice(2))option.setAttribute('translate','no')
   dropdown.options[1].disabled=true
   const choices=choose('Selection mode',['Replace','Add','Remove'],ui.groupMode,value=>{
     ui.groupMode=value

@@ -197,7 +197,7 @@ function drawMeasures(){
 function inspector(){
   balance?.cancel()
   panel.replaceChildren()
-  for(const b of context.children)pressed(b,b.textContent===tab)
+  for(const b of context.children)pressed(b,b.dataset.tab===tab)
   if(tab==='Shape')panel.append(balance.root)
   if(tab==='Points')pointPanel()
   function eyeTools(side){
@@ -510,10 +510,10 @@ async function boot(){
   const wrap=div('wrap',host,angles,tools,preview,status,gizmo.root,div('instructions','Drag to pan  ·  Drag gizmo to orbit  ·  Scroll to zoom'))
   const side=h('aside','',base,context,panel)
   root.replaceChildren(bar,wrap,handle(root,side,false,'face'),side)
-  for(const t of ['Points','Shape','Look','Pose','Photo','Measure'])context.append(button(t,()=>{
+  for(const t of ['Points','Shape','Look','Pose','Photo','Measure'])context.append(attr(button(t,()=>{
     if(['Points','Measure','Photo'].includes(t))playback.set('off')
     tab=t;align=add=false;visible=true;inspector();panel.scrollTop=0;paint(false)
-  }))
+  }),{'data-tab':t}))
   if(params.has('from'))history.replaceState(null,'',location.pathname)
   events();header();orient(0);update()
   if(params.get('region')==='Eyes')frameEyes()

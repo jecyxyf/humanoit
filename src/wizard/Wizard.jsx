@@ -5,7 +5,8 @@ import {Pause,Play,Plus,Workflow,X} from 'lucide-react'
 import {Graph} from './Graph.jsx'
 import {Setup} from './Setup.jsx'
 import {approveApparel,approveViews,compareExisting,dispatch,downloadScan,imageUrl,newWizard,openWizard,snapshot,subscribe} from './controller.js'
-import {isApparel} from './apparel.js'
+import {isApparel,isPiece} from './apparel.js'
+import {language,t} from '../i18n/index.js'
 import {wizardInstructions} from './handoff.js'
 import {nodePhase,reportLifetime,workflowLabel} from './status.js'
 import './wizard.css'
@@ -28,8 +29,15 @@ function usePhases(state){
   return phase
 }
 
+function watchLanguage(update){
+  document.addEventListener('humanoit-language',update)
+  return ()=>document.removeEventListener('humanoit-language',update)
+}
+
 function Wizard({ctx,close}){
   const state=useSyncExternalStore(subscribe,snapshot)
+  // Option text containing private garment names is outside DOM translation.
+  const locale=useSyncExternalStore(watchLanguage,language)
   const [busy,pending]=useState(false)
   const [message,setMessage]=useState('')
   const timer=useRef(),navigation=useRef()
@@ -58,7 +66,7 @@ function Wizard({ctx,close}){
         event.type==='compare'?compareExisting(ctx,state,event.nodeId):
         event.type==='new'?newWizard():dispatch(event))
       if(event.type==='reject'&&next.nodes[event.nodeId].decision==='rejected')
-        notify(next.nodes[event.nodeId].title+' rejected. Your feedback and the other fits are saved.')
+        notify(<><b translate={isPiece(event.nodeId)?'no':undefined}>{next.nodes[event.nodeId].title}</b> rejected. Your feedback and the other fits are saved.</>)
       if(event.type==='start'&&!next.instructionsCopied)notify('References saved. Copy the LLM instructions above and paste them into your assistant’s chat.')
       if(approving)notify(next.nodes.head.job==='scan'?'10 views approved. Tripo is building the head mesh.':
         next.tripo?'10 views approved. Check Head for the next scan step.':'10 views approved. Body, Head, Hair and Clothing are ready for your agent.')
@@ -70,13 +78,14 @@ function Wizard({ctx,close}){
   }
   const submit=event=>act(event).catch(()=>{})
   function replace(){
-    if(confirm('Clear this wizard and its private attachments? Saved editor projects and exported files stay on disk.'))
+    if(confirm(t('Clear this wizard and its private attachments? Saved editor projects and exported files stay on disk.')))
       submit({type:'new'})
   }
   const props={state,busy,act,imageUrl,downloadScan,notify}
   const complete=state.nodes.result.status==='approved'
   const phase=usePhases(state)
   const label=workflowLabel(state,phase)
+  const rejectedPiece=Object.values(state.nodes).find(n=>isPiece(n.id)&&phase[n.id]==='rejected'&&label===n.title+' rejected')
   const reviews=state.paused?[]:Object.values(state.nodes).filter(node=>node.status==='review')
   const reviewing=reviews[0]
   const reviewLabel=reviewing&&({previews:'Review 10 views',ideation:'Review portrait',result:'Review character'}[reviewing.id]||'Review '+reviewing.title)
@@ -99,11 +108,14 @@ function Wizard({ctx,close}){
       <Workflow size={16}/><h2>Human wizard</h2>
       {reviews.length>1?<select className="hw-review-link" aria-label="Review submitted fits" value=""
           onChange={e=>navigation.current?.(e.target.value)}>
-        <option disabled value="">Review {reviews.length} fits</option>
-        {reviews.map(node=><option key={node.id} value={node.id}>Review {node.title}</option>)}
+        <option disabled value="">{'Review '+reviews.length+' fits'}</option>
+        {reviews.map(node=><option key={node.id} value={node.id} translate={isPiece(node.id)?'no':undefined}>
+          {isPiece(node.id)?t('Review {name}',{name:node.title}):'Review '+node.title}
+        </option>)}
       </select>:reviewing?<button className="hw-review-link" onClick={()=>navigation.current?.(reviewing.id)}>
-        {reviewLabel}
-      </button>:<span className="hw-state" role="status">{label}</span>}
+        {isPiece(reviewing.id)?<>Review <b translate="no">{reviewing.title}</b></>:reviewLabel}
+      </button>:<span className="hw-state" role="status">{rejectedPiece?
+        <><b translate="no">{rejectedPiece.title}</b> rejected</>:label}</span>}
       {state.started&&!complete&&<button className="secondary" disabled={busy}
         onClick={()=>submit({type:state.paused?'resume':'pause'})}>
         {state.paused?<Play size={14}/>:<Pause size={14}/>}{state.paused?'Resume':'Pause all'}
@@ -114,7 +126,7 @@ function Wizard({ctx,close}){
     </header>
     <Setup key={'setup'+state.id} {...props} assistant={ctx.assistant} handoff={handoff} onSettings={ctx.preferences}
       allowGeneration={state.allowGeneration} setAllowGeneration={enabled=>submit({type:'generation',enabled})}/>
-    <Graph key={state.id} navigation={navigation} phase={phase} {...props}/>
+    <Graph key={state.id} navigation={navigation} phase={phase} locale={locale} {...props}/>
     {message&&<button className="hw-notice" role="status" onClick={()=>setMessage('')}>{message}<X size={14}/></button>}
   </>
 }

@@ -96,6 +96,7 @@ const ctx={
     const toast=ctx.dom?.toast
     if(!toast)return
     clearTimeout(ctx.timer)
+    ctx.notice=label
     toast.textContent=label;toast.classList.toggle('error',error);toast.classList.add('show')
     ctx.timer=setTimeout(()=>toast.classList.remove('show'),error?6800:2800)
   },

@@ -178,7 +178,9 @@ export function hairPanel(ctx,colors){
       area.append(libraryPanel(ctx,{open,generate,forget,edit:()=>{ui.edit=true;ui.page='Edit';panel()},remove,signal:abort.signal}))
       return area
     }
-    area.append(titleRow(s.title||'Current hairstyle',button('Back to library',()=>mode('Library'),'ChevronLeft','link')),
+    const heading=titleRow(s.title||'Current hairstyle',button('Back to library',()=>mode('Library'),'ChevronLeft','link'))
+    if(s.title)heading.firstElementChild.setAttribute('translate','no')
+    area.append(heading,
       choose('Hair tools',['Edit','Motion','Bake'],ui.page,switchTo,'groom-tabs'))
   }else if(!draft){
     area.append(createPanel(ctx,ui,(file,key)=>load(file,key,true),abort.signal,fromPortrait))

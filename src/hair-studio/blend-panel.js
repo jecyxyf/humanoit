@@ -21,9 +21,10 @@ export function blendTools(ctx,ui,area){
   const ready=()=>!ctx.loading&&ctx.s.look.groom===groom&&asset===studio.asset&&studio.root.visible&&
     !ctx.stage.model?.preview&&!ctx.stage.model?.hairPlayback&&sessions.get(owner)===state
   let loading=false
-  function remember(other,name){
+  function remember(other,name,fromFile=false){
     state.other=other
     state.name=name
+    state.fromFile=fromFile
     sync()
   }
   const snapshot=button('Snapshot',()=>{
@@ -39,7 +40,7 @@ export function blendTools(ctx,ui,area){
       if(chosen.size>hairstyleLimit(false))throw Error('Choose a hairstyle under 130 MB.')
       const [{readBlendSource},bytes]=await Promise.all([import('./blend-file.js'),chosen.arrayBuffer()])
       if(!ready()||!box.isConnected)return
-      remember(readBlendSource(bytes,asset,studio.assetId,groom),chosen.name)
+      remember(readBlendSource(bytes,asset,studio.assetId,groom),chosen.name,true)
     }catch(error){
       if(ready()&&box.isConnected)ctx.error(error)
     }finally{loading=false;sync()}
@@ -47,6 +48,7 @@ export function blendTools(ctx,ui,area){
   const clear=tool('X','Clear blend source',()=>remember(null,''))
   const protect=select('Protect group',[['','None'],...groups.map(g=>[g.name,g.name])],
     state.protect,v=>{state.protect=v;sync()})
+  for(const option of Array.from(protect.querySelector('select').options).slice(1))option.setAttribute('translate','no')
   const amount=slider(ctx,{label:'Blend amount',min:1,max:100,unit:'%'},()=>state.amount,v=>{state.amount=v})
   const finish=toggle('Include local finish',state.finish,v=>{state.finish=v;sync()})
   const apply=button('Apply blend',()=>{
@@ -80,6 +82,7 @@ export function blendTools(ctx,ui,area){
     previous=inputs
     const count=selection().size
     status.textContent=count+(count===1?' guide':' guides')
+    file.translate=!state.fromFile
     file.textContent=state.name||'Take a snapshot before editing or open another save of the same strands.'
     snapshot.disabled=open.disabled=!enabled
     clear.hidden=!state.other

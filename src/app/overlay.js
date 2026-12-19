@@ -463,7 +463,7 @@ export function overlay(ctx,root){
     cancelBrush=trackFaceBrush(ctx,event,{
       vertex,stroke,local,notify,pick:brushPick,spacing:Math.max(2,brushRadius*.32),
       write:(s,result)=>{
-        if(ctx.dom.toast.textContent===brushMessage)ctx.dom.toast.classList.remove('show')
+        if(ctx.notice===brushMessage)ctx.dom.toast.classList.remove('show')
         brushMessage=undefined
         if(local)applyFaceRelax(s,result)
         else (s.head.smoothing??={}).paint=result

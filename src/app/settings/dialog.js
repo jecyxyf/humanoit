@@ -2,6 +2,9 @@ import {attr,button,div,h,icon,info,span} from '../ui.js'
 import {integrationPages} from '../api-keys.js'
 import {settingsSession} from './session.js'
 import {settingsPages} from './pages.js'
+import {settingsKeywords} from '../../i18n/workspace.js'
+import {zh} from '../../i18n/index.js'
+import {searchLabels} from '../../i18n/dom.js'
 import './settings.css'
 
 export function settingsDialog(ctx,start='editor'){
@@ -41,14 +44,13 @@ export function settingsDialog(ctx,start='editor'){
       page.group=group
       page.control=button(page.title,()=>show(page),'','settings-item')
       list.append(page.control)
-      page.index=[group.title,page.title,page.aliases,page.content.textContent,
-        ...Array.from(page.content.querySelectorAll('[aria-label]'),el=>el.getAttribute('aria-label'))].join(' ').toLowerCase()
       const scope=page.scope||(page.project?'Current project':page.account?'Local account':'This browser')
       const note=page.project?'Save the project to keep these changes in its file.':
         page.account?'Saved on this computer for your account. Keys stay out of project files.':null
       page.panel=attr(h('section','settings-page',
         div('settings-heading',h('h2','',page.title),span('settings-scope',icon(page.project?'Folder':page.account?'LockKeyhole':'Monitor'),scope)),
         note&&info(note),page.content),{'aria-label':page.title})
+      page.index=[group.title,zh(group.title),page.aliases,settingsKeywords[page.id],searchLabels(page.panel)].join(' ').toLowerCase()
       content.append(page.panel)
     }
   }
@@ -84,6 +86,7 @@ export function settingsDialog(ctx,start='editor'){
   function resetSearch(){search.value='';filter()}
   search.oninput=filter
   search.onkeydown=e=>{
+    if(e.isComposing)return
     if(e.key==='Escape'&&search.value){e.preventDefault();resetSearch()}
     if(e.key==='Enter'||e.key==='ArrowDown'){
       e.preventDefault()

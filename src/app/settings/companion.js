@@ -18,8 +18,9 @@ function projectFolder(signal){
   actions.append(grant,choose,forget)
   function refresh(){
     const folder=projectStore.projectsName
-    const note=!projectStore.connected?' · Access required':projectStore.sessionOnly?' · This session':''
-    name.textContent=folder?folder+note:'Choose a folder here or when you open or save a project.'
+    const note=!projectStore.connected?'Access required':projectStore.sessionOnly?'This session':''
+    if(folder)name.replaceChildren(attr(span('',folder),{translate:'no'}),...(note?[' · ',note]:[]))
+    else name.textContent='Choose a folder here or when you open or save a project.'
     choose.lastElementChild.textContent=folder?'Change Projects folder':'Choose Projects folder'
     grant.hidden=!folder||projectStore.connected
     forget.hidden=!folder

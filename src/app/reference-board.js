@@ -503,7 +503,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
     toggle.disabled=!available
     pressed(toggle,enabled)
     const label=enabled?'Side arm pose':'Shared pose'
-    if(toggle.firstElementChild.textContent!==label)toggle.firstElementChild.textContent=label
+    if(toggle.dataset.caption!==label){toggle.dataset.caption=label;toggle.firstElementChild.textContent=label}
     toggle.title=!available?'Using the shared pose while editing, animating or wearing fitted garments':
       enabled?'Show the shared arm and hand pose':'Use the arm and hand rotations fitted to the side image'
     if(p.armEnabled===enabled)return false
@@ -573,7 +573,7 @@ export function referenceBoard(ctx,stage,viewport,mount){
       p.lens.hidden=!item||align||matching
       const label=!item?.camera||item.camera.ortho?'Ortho':item.camera.focal+' mm'
       const text=$('span',p.lens)
-      if(text.textContent!==label)text.textContent=label
+      if(text.dataset.lens!==label){text.dataset.lens=label;text.textContent=label}
       const parent=p.bottom.hidden?p.top:p.bottom
       p.top.classList.toggle('ref-inline',p.bottom.hidden)
       if(p.add.parentNode!==parent)parent.append(p.actions,p.add)

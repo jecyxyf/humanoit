@@ -4,7 +4,7 @@ import {attr,div,icon,pressed,span,tool} from './ui.js'
 export function previewDiagnostics(ctx){
   const label='Preview diagnostics'
   const fields={
-    fps:'Editor FPS',frame:'Frame',peak:'Peak frame',
+    fps:'Editor FPS',frame:'Frame time',peak:'Peak frame',
     preview:'Preview FPS',calls:'Draw calls',triangles:'Triangles',
     geometries:'Geometries',textures:'Textures',programs:'Programs'
   }
@@ -30,7 +30,7 @@ export function previewDiagnostics(ctx){
       let text=value==null?'—':count.format(value)
       if(key==='frame'||key==='peak')text=value.toFixed(1)+' ms'
       if(key==='preview'&&!value)text='Idle'
-      if(values[key].textContent!==text)values[key].textContent=text
+      if(values[key].dataset.reading!==text){values[key].dataset.reading=text;values[key].textContent=text}
     }
   }
   let stop
@@ -38,7 +38,7 @@ export function previewDiagnostics(ctx){
     stop?.()
     stop=null
     if(panel.hidden)return
-    for(const node of Object.values(values))node.textContent='—'
+    for(const node of Object.values(values)){delete node.dataset.reading;node.textContent='—'}
     stop=watchPreview(ctx.stage.renderer,report)
   }
   return {toggle,panel,attach}

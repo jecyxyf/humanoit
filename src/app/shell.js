@@ -1,4 +1,5 @@
 import {hasClothing} from '../clothing/visibility.js'
+import {t,zh} from '../i18n/index.js'
 import {presetThumbnail as thumbnail} from './project-catalog.js'
 import {viewportProperties} from './viewport-properties.js'
 import {editorFrame,sections,tabs} from './frame.js'
@@ -160,7 +161,9 @@ export function shell(ctx){
       all.title='Restore the whole project to '+ctx.resetLabel+' · Undo to reverse'
     })
     const switcher=list.length>1&&choose(ctx.tab+' tools',list,ctx.sub,key=>ctx.switchSub(key),'subtabs'+(list.length>5?' dense':''))
+    if(switcher)switcher.dataset.section=ctx.tab
     const fields=div('fields')
+    if(['Body','Face','Eyes','Hair','Hands','Feet'].includes(ctx.tab))fields.dataset.i18n='character'
     const bodyTools={Params:bodyParams,Blend:bodyBlend,Measure:surveyPanel,Sculpt:customBody}
     const fn={Dynamics:()=>ctx.dynamics.panel(),Animation:()=>ctx.motion.panel(),Body:bodyTools[ctx.sub],Face:headPanel,Eyes:eyePanel,Hair:stylePanel,Hands:partsPanel,Feet:partsPanel,Pose:posePanel,Style:stylePanel,Clothing:stylePanel}[ctx.tab]
     const rigPage=ctx.tab==='Pose'&&ctx.sub==='Rigging'
@@ -189,6 +192,16 @@ export function shell(ctx){
     ctx.refresh()
     ctx.guides?.paint()
   }
+  function savedLabel(button,name){
+    const label=t('Manage {name}',{name})
+    button.translate=false
+    attr(button,{title:label,'aria-label':label})
+  }
+  document.addEventListener('humanoit-language',()=>{
+    for(const button of presets.querySelectorAll('.saved-tools:not(.card-tools)')){
+      savedLabel(button,button.previousElementSibling.title)
+    }
+  })
   function library(){
     const prevScroll=$('.gallery-scroll',presets)?.scrollTop||0
     const native=ctx.s.engine==='epic'
@@ -211,7 +224,7 @@ export function shell(ctx){
       const list=saveList?ctx.saved.map(p=>({id:p.id,label:p.state.name,img:p.thumb,saved:p})):
         presetsFor(ctx.s.engine).map(k=>({id:k,label:labelOf(k)}))
       for(const {id,label,img,saved} of list){
-        if(ctx.query&&!label.toLowerCase().includes(ctx.query.toLowerCase())&&!id.toLowerCase().includes(ctx.query.toLowerCase()))continue
+        if(ctx.query&&![label,id,saved?'':zh(label)].some(value=>value.toLowerCase().includes(ctx.query.toLowerCase())))continue
         const pic=div('preset-picture',span('tick-mark',icon('Check',12)))
         const preview=saved?img:thumbnail(id,ctx.s.engine)
         if(preview){
@@ -221,12 +234,14 @@ export function shell(ctx){
           pic.prepend(photo)
         }
         const btn=pressed(attr(h('button','preset',pic,span('preset-name',label)),{'aria-label':label,title:label}),saveList?ctx.saveId===id:ctx.s.preset===id&&!ctx.s.attachments.body)
+        if(saved)btn.translate=false
         if(!saved&&isRigged(ctx.s)){btn.disabled=true;btn.title=lockMessage}
         btn.dataset.key=id
         btn.onclick=()=>ctx.loadCard(id,saved)
         const shell=div('preset-wrap',btn)
         if(saved||native){
           const options=tool('Ellipsis',saved?'Manage '+label:label+' options',e=>open(e.currentTarget),'saved-tools'+(saved?'':' card-tools'))
+          if(saved)savedLabel(options,label)
           const open=anchor=>saved?ctx.savedMenu(anchor,saved):ctx.presetMenu(anchor,id)
           options.setAttribute('aria-haspopup','menu')
           shell.append(options)
@@ -272,12 +287,12 @@ export function shell(ctx){
     clothBox.checked=!clothBox.disabled&&look.clothing!==false
     cloth.title=clothBox.disabled?'Add or show a garment in Clothing first':'Show or hide the current outfit'
     comparison.replaceChildren()
-    if(ctx.comparing)comparison.append(span('floating',ctx.s.name),button(labelOf(ctx.compareKey),()=>ctx.compare(null),'X','floating'))
+    if(ctx.comparing)comparison.append(attr(span('floating',ctx.s.name),{translate:'no'}),button(labelOf(ctx.compareKey),()=>ctx.compare(null),'X','floating'))
     status.textContent=isRigged(ctx.s)?'Rigged':ctx.s.engine==='momentum'?'Momentum':ctx.fixed?'Fixed body':(ctx.s.custom||ctx.s.detail.breasts||ctx.s.detail.glutes)&&ctx.tab==='Body'?'Creator + sculpt':''
     status.hidden=ctx.comparing||!status.textContent
     pressed(drawer,gallery.offsetWidth>0)
     pressed(props,inspector.root.offsetWidth>0)
-    const pose=$('select[aria-label=Pose]',editor)
+    const pose=$('.rail-footer select',editor)
     if(pose){
       if(ctx.s.pose==='sitting'&&!pose.querySelector('option[value="sitting"]')){
         pose.add(attr(new Option(ctx.body.poses.sitting,'sitting'),{hidden:'',disabled:''}))

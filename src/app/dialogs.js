@@ -1,5 +1,6 @@
 import {assetTerms} from './asset-terms.js'
 import {showAbout} from './about.js'
+import {t} from '../i18n/index.js'
 import {settingsDialog} from './settings/dialog.js'
 import {legacyDraft,assemblyIncludesProject,projectTypes} from './storage.js'
 import {applyStyle,readHairFile} from '../hair-studio/library.js'
@@ -132,10 +133,20 @@ export function bindDialogs(ctx){
   ])
   ctx.preferences=page=>settingsDialog(ctx,page)
   ctx.help=()=>{
-    const {main}=modal('Using Humanoit Editor')
+    const {main,dialog}=modal('Using Humanoit Editor')
     const table=div('key-list')
+    // The automatic translator skips kbd, but these legends also contain instructions.
+    const legends=new Map()
+    function legend(key){
+      const node=h('kbd','',t(key))
+      legends.set(node,key)
+      return node
+    }
+    const refresh=()=>legends.forEach((key,node)=>{node.textContent=t(key)})
+    document.addEventListener('humanoit-language',refresh)
+    dialog.addEventListener('close',()=>document.removeEventListener('humanoit-language',refresh),{once:true})
     for(const [action,key] of [['Pan','Drag the preview'],['Orbit','Drag the gizmo or Alt + drag'],['Zoom','Wheel / pinch'],['Axis gizmo','Click an axis to snap'],['Axis views','1 Front · 3 Side · 7 Top'],['Opposite view','Shift + 1 / 3 / 7'],['Switch projection','5'],['Frame body','F'],['Find controls','I · Hover or tap the model · Esc to exit'],['Turntable','Space'],['Maximize viewport','Tab'],['Edit landmark depth','Shift + drag'],['Pin a sculpt point','Alt + click'],['Adjust a value','Drag · Shift for fine control'],['Enter a value','Click the number'],['Reset one slider','Click ↺ or double-click its label'],['Reset a section','Reset Body, Face, etc.'],['Reset all edits','Reset all · Undo to reverse'],['Undo & redo','⌘Z  ·  ⇧⌘Z'],['Save project','⌘S'],['Save as…','⇧⌘S'],['Open project','⌘O'],['Settings','⌘,']])
-      table.append(div('line',span('',action),h('kbd','',key)))
+      table.append(div('line',span('',action),legend(key)))
     main.append(table,info('Body parameters are targets. Pinning keeps a target active while you edit other dimensions. The fit can differ from its target. Use Settings → Body ranges to extend target limits.'),
       info('Save sets the reset point for all sliders. Until your first save, Reset uses the starting point. Save as creates a separate file in ~/Humanoit/Projects.'),
       info('Turn off Show clothing for a plain one-piece in Studio. Select Clay for a monochrome model. Your outfit stays saved. Use Open project to find workspace files and browser saves.'))
@@ -156,7 +167,7 @@ export function bindDialogs(ctx){
     applyFace(state,doc);state.head={...faceSettings(),...state.head}
     delete state.attachments.face
     await ctx.replace(state,{tab:'Face',sub:'Precision'})
-    ctx.notify('Applied '+doc.name)
+    ctx.notify(t('Applied {name}',{name:doc.name}))
   }
   ctx.faceFiles=()=>{
     const {main,close}=modal('Face files')
@@ -164,7 +175,7 @@ export function bindDialogs(ctx){
     for(const [label,key] of [['Saved face',sharedKey],['Face draft',draftKey]]){
       let doc
       try{doc=JSON.parse(localStorage.getItem(key))}catch{}
-      if(doc?.head)main.append(action(label,doc.name,'ScanFace',()=>{close();ctx.task('Applying face…',()=>ctx.importPrecision(doc))}))
+      if(doc?.head)main.append(action(label,attr(span('',doc.name),{translate:'no'}),'ScanFace',()=>{close();ctx.task('Applying face…',()=>ctx.importPrecision(doc))}))
     }
     main.append(action('Download face','Editable precision points, shape and color','Download',()=>{
       close();download(faceJSON(faceDocument(ctx.s.head,ctx.s.look,ctx.s.name)),slug(ctx.s.name)+'.face.json','application/json')
@@ -174,7 +185,7 @@ export function bindDialogs(ctx){
   ctx.chooseGarment=(file,slot='outer')=>{
     const {main,close}=modal('Fit a garment')
     let fit='auto'
-    main.append(info(file.name),
+    main.append(attr(info(file.name),{translate:'no'}),
       ctx.s.engine==='epic'?div('scan-import-links',
         button('Fit a custom character',()=>{close();ctx.customMesh(file)},'ScanLine','link'),
         button('Conform a template',()=>{close();ctx.conformMesh(file)},'Scan','link')):div(''),

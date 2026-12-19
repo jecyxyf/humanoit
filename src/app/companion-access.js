@@ -7,7 +7,7 @@ export function accessNotice(access,signal){
   const hint=h('p')
   const controls=attr(span('access-controls',icon('SlidersHorizontal')),{'role':'img','aria-label':'site controls'})
   const steps=h('ol','access-steps',
-    h('li','','Click ',controls,' beside ',h('strong','',location.hostname),' in the address bar.'),
+    h('li','','In the address bar, find ',attr(h('strong','',location.hostname),{translate:'no'}),' and click ',controls,'.'),
     h('li','','Turn on ',h('strong','','Apps on device'),'. If you don’t see it, open ',h('strong','','Site settings'),
       ' and set it to ',h('strong','','Allow'),'.'))
   const action=button('Request access',request,'','primary')

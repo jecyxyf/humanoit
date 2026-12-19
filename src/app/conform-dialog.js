@@ -135,7 +135,10 @@ export async function conformDialog(ctx,modal,first){
     for(const [slot,label] of Object.entries(slots)){
       const p=parts[slot],name=files[slot]?.file.name
       const from=attr(button(name||'Choose file',()=>choose(slot),name?'FileBox':'Plus','conform-pick'),{'aria-label':'Choose '+label.toLowerCase()+' mesh'})
-      if(name)from.title=name
+      if(name){
+        from.lastElementChild.title=name
+        from.lastElementChild.translate=false
+      }
       const stats=p?fmtCount(p.count)+' pts'+(p.split?' · '+fmtCount(p.split)+' joins':''):labels[slot]+' pts'
       const item=div('conform-part'+(problems[slot]?' invalid':p?' ready':''),
         span('conform-label',icon(p?'Check':problems[slot]?'TriangleAlert':slot==='combined'?'PersonStanding':slot==='body'?'UserRound':slot.includes('eye')?'Eye':slot==='teeth'?'Smile':'ScanFace',15),label),
@@ -150,7 +153,10 @@ export async function conformDialog(ctx,modal,first){
     const selected=Object.values(parts)
     const bad=Object.entries(problems)[0]
     preview.replaceChildren()
-    if(bad)message(slots[bad[0]]+' · '+bad[1],true)
+    if(bad){
+      status.replaceChildren(slots[bad[0]],' · ',bad[1])
+      status.classList.add('issue')
+    }
     else if(!selected.length)message('Choose a full character or one or more separate parts.')
     else if(!valid())message('Choose a body mesh or joints to replace.',true)
     else{

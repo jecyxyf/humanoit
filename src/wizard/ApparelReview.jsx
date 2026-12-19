@@ -1,13 +1,14 @@
 import React from 'react'
 import {ChevronRight} from 'lucide-react'
 import {apparelNextStep,canAcceptDraft,draftExceptions,openDefects} from './apparel.js'
+import {t} from '../i18n/index.js'
 
 const captions={light:'Material light test','motion-front':'Motion · Front','motion-left':'Motion · Left'}
 const decisions={draft:'Accepted as shown',approved:'Approved',rejected:'Requested changes'}
 
-function Issues({items}){
+function Issues({items,notes=false}){
   return items?.length?<ul className="hw-apparel-issues">
-    {items.map((text,i)=><li key={i}>{text}</li>)}
+    {items.map((text,i)=><li key={i} translate={notes?'no':undefined}>{text}</li>)}
   </ul>:null
 }
 
@@ -39,14 +40,15 @@ export function DraftDecision({state,node,busy,decide}){
 function Evidence({apparel,thumbnail}){
   if(!apparel.proofs?.length)return null
   const items=apparel.proofs.map(({imageId,kind,feature,stale,meta})=>{
-    const label=kind==='detail'?feature+(feature===apparel.weakest?' · Weakest view':''):captions[kind]||kind
     const layer=apparel.layerIds?.length>1&&meta?.layerId
-    return {id:imageId,label:(stale?'Previous · ':'')+label+(layer?' · Layer '+layer:'')}
+    const label=[stale&&t('Previous'),kind==='detail'?feature:t(captions[kind]||kind),
+      kind==='detail'&&feature===apparel.weakest&&t('Weakest view'),layer&&t('Layer {id}',{id:layer})].filter(Boolean).join(' · ')
+    return {id:imageId,label,translate:'no'}
   })
   return <div className="hw-outputs hw-apparel-evidence" role="group" aria-label="Clothing evidence">
     {items.map(({id,label},index)=><figure key={id}>
       {thumbnail(id,label,{items,initial:index})}
-      <figcaption title={label}>{label}</figcaption>
+      <figcaption translate="no" title={label}>{label}</figcaption>
     </figure>)}
   </div>
 }
@@ -59,9 +61,9 @@ function ReviewHistory({apparel}){
     <summary><ChevronRight size={14}/>Review history <span>{entries.length}</span></summary>
     {entries.map(entry=><div key={entry.revision} className="hw-apparel-entry">
       <strong>{entry.decision?'You · '+decisions[entry.decision]:
-        entry.reviewer+' · '+entry.role+' · '+entry.verdict}</strong> · Rev {entry.revision}
-      {entry.notes&&<p>{entry.notes}</p>}
-      {entry.correction&&<p>{entry.correction}</p>}
+        <><span translate="no">{entry.reviewer}</span> · {entry.role} · {entry.verdict}</>}</strong> · Rev {entry.revision}
+      {entry.notes&&<p translate="no">{entry.notes}</p>}
+      {entry.correction&&<p translate="no">{entry.correction}</p>}
       {entry.closes?.length>0&&<p>Closed revisions {entry.closes.join(', ')}</p>}
       <Issues items={entry.exceptions}/>
     </div>)}
@@ -85,7 +87,7 @@ export function ApparelReview({nodes,node,thumbnail,children}){
     </div>
     {defects.length>0&&<>
       <strong>Open defects</strong>
-      <Issues items={defects.map(d=>d.notes)}/>
+      <Issues items={defects.map(d=>d.notes)} notes/>
     </>}
     {children}
     {apparel.draft&&<details className="hw-assets">

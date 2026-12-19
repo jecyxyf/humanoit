@@ -34,6 +34,9 @@ export function qualityPanel(ctx){
   }
   const opts=[['studio','Studio'],...q.profiles.map((v,i)=>[i,v.name])]
   const selector=select('Rendering quality',opts,p?index:'studio',v=>action('select',v))
+  for(const option of selector.querySelectorAll('option')){
+    if(option.value!=='studio'&&!isBuiltIn(+option.value))option.translate=false
+  }
   box.append(row('Rendering quality',selector))
   if(!p){
     box.append(info('The Studio view uses the original browser lighting. Choose a Creator profile for screen resolution and lens effects.'))

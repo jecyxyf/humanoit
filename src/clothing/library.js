@@ -1,4 +1,5 @@
 import {attr,button,div,h,info,span,titleRow,tool} from '../app/ui.js'
+import {t} from '../i18n/index.js'
 import {nightLooks} from '../content/night.js'
 import {makeLook} from './atelier.js'
 import {thumbnail} from '../app/photo.js'
@@ -23,10 +24,13 @@ export function switchTop(ctx,id){
   },'commit',{panel:true})
 }
 
-function card(label,thumb,apply,action='Wear outfit'){
+function card(label,thumb,apply,custom=false){
   const image=attr(h('img'),{src:thumb,alt:''})
-  const pick=attr(button('',apply,'','outfit-card',label),{'aria-label':action+' · '+label})
-  pick.append(image,span('',label))
+  const action='Wear outfit · '+(custom?'“'+label+'”':label)
+  const pick=attr(button('',apply,'','outfit-card',custom?action:label),{'aria-label':action})
+  const name=span('',label)
+  if(custom)name.translate=false
+  pick.append(image,name)
   return pick
 }
 function applyOutfit(ctx,data){
@@ -65,9 +69,11 @@ export function outfitLibrary(ctx){
   const history=div('stack',titleRow('Recent outfits',span('hint','This project')),recent)
   history.hidden=true
   function tile(row,project){
-    const box=div('outfit-tile',card(row.name,row.thumb,()=>applyOutfit(ctx,row.data)))
+    const box=div('outfit-tile',card(row.name,row.thumb,()=>applyOutfit(ctx,row.data),true))
     const remove=tool('Trash2','Remove '+row.name+' from '+(project?'recent outfits':'library'),async()=>{
-      if(!window.confirm('Remove “'+row.name+'” from '+(project?'recent outfits':'the library')+'? Saved projects keep their copies.'))return
+      const question=project?'Remove “{name}” from recent outfits? Saved projects keep their copies.':
+        'Remove “{name}” from the library? Saved projects keep their copies.'
+      if(!window.confirm(t(question,{name:row.name})))return
       try{
         await removeOutfit(row,project?scope:null)
         box.remove()

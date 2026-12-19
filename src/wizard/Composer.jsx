@@ -16,8 +16,8 @@ function Attachment({file,number,disabled,remove}){
     setUrl(src)
     return ()=>URL.revokeObjectURL(src)
   },[file])
-  return <div className="hw-attachment" title={file.name}>
-    <img alt={file.name} src={url} draggable={false}/>
+  return <div className="hw-attachment">
+    <img translate="no" title={file.name} alt={file.name} src={url} draggable={false}/>
     <span>{number}</span>
     <button type="button" aria-label={'Remove image '+number} disabled={disabled} onClick={remove}><X size={13}/></button>
   </div>
@@ -191,7 +191,7 @@ export function Composer({placeholder,submitLabel='Send',onSubmit,requireImages,
         </button>
       </div>
     </div>
-    {interim&&<div className="hw-transcript">{interim}</div>}
+    {interim&&<div className="hw-transcript" translate="no">{interim}</div>}
     {error&&<div role="alert">{error}</div>}
   </div>
 }

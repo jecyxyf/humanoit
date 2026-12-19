@@ -3,6 +3,8 @@
 import {catalog,chooseFolder,projectStore} from '../project-catalog.js'
 import {h,span,div,icon,tool,button,attr,readFile} from '../ui.js'
 import {versionLabel} from './brand.js'
+import {languageSelect} from '../../i18n/dom.js'
+import {zh} from '../../i18n/index.js'
 import {showAbout} from '../about.js'
 import './projects.css'
 
@@ -11,7 +13,7 @@ function projectIcon({name,thumb}){
   const words=name.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   const initials=(words.length>1?words[0][0]+words[1][0]:name.slice(0,2)).toUpperCase()
   const seed=Array.from(name).reduce((total,char)=>total+char.charCodeAt(0),0)
-  const face=attr(span('pg-welcome-project-icon',initials),{'aria-hidden':true})
+  const face=attr(span('pg-welcome-project-icon',initials),{'aria-hidden':true,translate:'no'})
   face.style.setProperty('--pg-project-accent',colors[seed%colors.length])
   if(thumb){
     const img=attr(h('img'),{alt:'',loading:'lazy'})
@@ -51,8 +53,7 @@ function folderControls(dialog,error,onChange){
   }
   function update(){
     const {projectsName:name,connected,sessionOnly}=projectStore
-    location.textContent=name||'No Projects folder selected'
-    location.title=location.textContent
+    location.replaceChildren(name?attr(span('',name),{translate:'no',title:name}):'No Projects folder selected')
     if(sessionOnly)location.append(h('small','','Folder access lasts for this tab only.'))
     else if(name&&!connected)location.append(h('small','','Access required'))
     allow.hidden=!name||connected
@@ -89,6 +90,7 @@ export function saveAs(name,submit,message=''){
   const basename=()=>field.value.trim().replace(/\.humanoit$/i,'').trim()
   field.oninput=()=>{
     const filename=basename()
+    path.translate=!projectStore.folder
     path.textContent=projectStore.folder?projectStore.folder+(filename||'Untitled')+'.humanoit':'Choose where to save this project.'
     save.disabled=!filename||projectStore.connected===false
   }
@@ -142,7 +144,7 @@ export function launcher({closed=false,open}){
     if(panel.inert)return
     panel.inert=true
     error.textContent=''
-    const previous=status.textContent
+    const previous=source==='folder'?'External projects open as copies':'Local workspace'
     status.textContent='Opening…'
     try{
       if(await action())dialog.close()
@@ -177,7 +179,7 @@ export function launcher({closed=false,open}){
   const aside=h('aside','pg-welcome-aside',
     div('pg-welcome-brand',attr(h('img'),{src:'./humanoit.png',alt:'',width:44,height:44}),
       span('pg-welcome-brand-text',span('pg-welcome-brand-name','Humanoit',versionLabel()),span('pg-welcome-brand-sub','Character editor'))),
-    button('About Humanoit',showAbout,'Info','link about-link'),
+    div('pg-welcome-preferences',button('About Humanoit',showAbout,'Info','link about-link'),languageSelect()),
     div('pg-welcome-start',span('pg-welcome-section-label','Start'),
       start('New Project','Start with a fresh character','FilePlus2',()=>run(create),true),
       wizard,directory,templates,recent),
@@ -204,11 +206,17 @@ export function launcher({closed=false,open}){
     let selected
     for(const row of projects){
       const path=row.path
-      if(!row.name.toLowerCase().includes(query)&&!path.toLowerCase().includes(query))continue
+      const template=source==='templates'
+      const builtInPath=template||!!row.id
+      if(![row.name,path,template&&zh(row.name),builtInPath&&zh(path)].some(s=>s&&s.toLowerCase().includes(query)))continue
       const time=row.updated&&new Date(row.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
-      const entry=attr(h('button','pg-welcome-project-row',projectIcon(row),
-        span('pg-welcome-project-copy',span('pg-welcome-project-name',row.name),span('pg-welcome-project-path',path)),
-        span('pg-welcome-project-open','Open',icon('ChevronRight'))),{title:time?path+' · '+time:path})
+      const copy=span('pg-welcome-project-copy',attr(span('pg-welcome-project-name',row.name),{translate:template?'yes':'no'}),
+        span('pg-welcome-project-path',path))
+      const entry=h('button','pg-welcome-project-row',projectIcon(row),copy,
+        span('pg-welcome-project-open','Open',icon('ChevronRight')))
+      if(!builtInPath)copy.translate=false
+      const tooltip=builtInPath?entry:copy
+      tooltip.title=time?path+' · '+time:path
       entry.onclick=()=>run(()=>open(row))
       const select=()=>{selected?.classList.remove('selected');selected=entry;entry.classList.add('selected')}
       entry.onmouseenter=entry.onfocus=select
@@ -224,6 +232,7 @@ export function launcher({closed=false,open}){
   }
   input.oninput=render
   input.onkeydown=e=>{
+    if(e.isComposing)return
     const first=body.querySelector('.pg-welcome-project-row')
     if(e.key==='ArrowDown')first?.focus()
     if(e.key==='Enter')first?.click()

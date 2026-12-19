@@ -30,7 +30,7 @@ export function pipelinePicker(ctx,watch,session){
     const look=read(),p=fillPipeline(look)
     if(field.value!==p.id)field.value=p.id
     const title=p.label+' settings'
-    if(buttonEl.title!==title)attr(buttonEl,{title,'aria-label':title})
+    if(buttonEl.dataset.caption!==title)attr(buttonEl,{title,'aria-label':title,'data-caption':title})
     face.hidden=p.id!=='anime'||!ctx.body.head
     $('input',face).checked=!!look.animeFace
     buttonEl.disabled=!session&&previewMode(look).id!=='studio'

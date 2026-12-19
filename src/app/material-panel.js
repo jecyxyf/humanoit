@@ -3,6 +3,7 @@ import {readInstance,materialFileLimit} from '../studio/material-instance.js'
 import {graphFields} from '../portrait/eye-graph.js'
 import {surfaces} from '../portrait/eye-materials.js'
 import {getAsset,saveAsset} from './storage.js'
+import {t} from '../i18n/index.js'
 import {attr,h,button,choose,component,div,download,info,readFile,row,section,select,slug,span,toggle,tool} from './ui.js'
 import './material-panel.css'
 
@@ -35,7 +36,7 @@ async function load(ctx,key){
     s.look.shade='studio'
     settings(s).enabled=true
     await ctx.replace(s,{id:ctx.saveId,fit:false,keep:true})
-    ctx.notify('Loaded '+item.name)
+    ctx.notify(t('Loaded {name}',{name:item.name}))
   })
 }
 function sourcePanel(ctx,key,item){
@@ -43,7 +44,7 @@ function sourcePanel(ctx,key,item){
   if(!source)return
   const {used}=resolveInstance(key,source)
   const file=ctx.s.attachments[slotFile(key)]
-  const summary=div('slot-source',span('slot-asset',source.asset),info(source.parent))
+  const summary=div('slot-source',attr(span('slot-asset',source.asset),{translate:'no'}),attr(info(source.parent),{translate:'no'}))
   const values=Object.entries(source.parameters)
   const maps=Object.entries(source.textures)
   summary.append(info(used.length+' of '+values.length+' values mapped. '+maps.length+' texture references. '+
@@ -53,7 +54,7 @@ function sourcePanel(ctx,key,item){
   function table(name,items){
     if(!items.length)return
     summary.append(h('details','slot-params',h('summary','',name+' · '+items.length),
-      items.map(([k,v])=>div('slot-value',span('',k),span('',format(v))))))
+      items.map(([k,v])=>div('slot-value',attr(span('',k),{translate:'no'}),attr(span('',format(v)),v==null?{}:{translate:'no'})))))
   }
   table('Mapped at import',values.filter(([k])=>used.includes(k)))
   table('Stored only',values.filter(([k])=>!used.includes(k)))
@@ -215,7 +216,7 @@ export function materialPanel(ctx){
       const item=m.items[k],btn=button(slotTitle[k],()=>change(k),'','slot-item')
       const chip=span('slot-sample')
       chip.style.backgroundColor=item.color||'transparent'
-      btn.prepend(chip);btn.append(span('',item.name));return btn
+      btn.prepend(chip);btn.append(attr(span('',item.name),{translate:'no'}));return btn
     })
     entries.push(button('Clear material slots',()=>ctx.edit(s=>{
       delete s.look.creatorMaterials

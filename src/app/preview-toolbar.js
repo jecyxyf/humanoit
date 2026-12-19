@@ -65,9 +65,9 @@ function studioPreview(ctx,host){
     },
     update(){
       const c=ctx.view.name(),id=angles.get(c)||'',label=crops[ctx.crop]||crops.full
-      if(name.textContent!==c)name.textContent=c
+      if(name.dataset.angle!==c){name.dataset.angle=c;name.textContent=c}
       if(angleSelect.value!==id)angleSelect.value=id
-      if(area.textContent!==label)area.textContent=label
+      if(area.dataset.crop!==label){area.dataset.crop=label;area.textContent=label}
       if(cropSelect.value!==ctx.crop)cropSelect.value=ctx.crop
       pressed(spin,ctx.view.spin)
     }
@@ -137,7 +137,7 @@ export function previewToolbar(ctx,stage,viewport,host,rack){
     const preparing=ctx.motion.dynamic&&ctx.motion.loading
     const live=ctx.motion.provisional
     const caption=live?'Dynamic · Live':preparing?'Preparing…':'Dynamic'
-    if(dynamic.lastElementChild.textContent!==caption)dynamic.lastElementChild.textContent=caption
+    if(dynamic.dataset.caption!==caption){dynamic.dataset.caption=caption;dynamic.lastElementChild.textContent=caption}
     const busy=String(preparing||live)
     if(dynamic.getAttribute('aria-busy')!==busy)dynamic.setAttribute('aria-busy',busy)
     let tip=live?'Playing live while the final motion bakes · Click to cancel':ctx.motion.dynamic?(ctx.motion.loading?'Loading… Click to cancel':'Stop dynamic preview (Esc)'):
@@ -145,11 +145,11 @@ export function previewToolbar(ctx,stage,viewport,host,rack){
     tip+=' · Shift-click to rebake'
     const cloth=ctx.motion.clothStats
     if(cloth)tip+=' · NeDO · '+cloth.device+' · '+(cloth.cached?'Cached':cloth.seconds+' s')
-    if(dynamic.title!==tip)dynamic.title=tip
+    if(dynamic.dataset.tip!==tip){dynamic.dataset.tip=tip;dynamic.title=tip}
     if(ctx.eyes.quick.disabled!==ctx.motion.dynamic)ctx.eyes.quick.disabled=ctx.motion.dynamic
     const scale=view.scale
     const label=scale==null?'Mixed':Math.round(scale*100)+'%'
-    if(percent.textContent!==label)percent.textContent=label
+    if(percent.dataset.zoom!==label){percent.dataset.zoom=label;percent.textContent=label}
     if(frame.disabled!==!!view.locked){
       for(const b of [minus,plus,readout,frame,finder.toggle])b.disabled=!!view.locked
     }
@@ -160,7 +160,7 @@ export function previewToolbar(ctx,stage,viewport,host,rack){
     for(const b of buttons)pressed(b,b.dataset.id===active)
     if(picker.value!==active)picker.value=active
     const title=activePipeline(ctx.s.look).label+' settings'
-    if(settings.title!==title)attr(settings,{title,'aria-label':title})
+    if(settings.dataset.caption!==title)attr(settings,{title,'aria-label':title,'data-caption':title})
   }
   function shortcut(e){
     const key=e.key.toLowerCase(),view=current()

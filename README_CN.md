@@ -4,7 +4,13 @@ Humanoit 是一款在浏览器里使用的 3D 角色编辑器。你可以调整�
 
 [英文说明](README.md) · [编辑器指南](docs/editor.md) · [原作者仓库](https://github.com/azakhary/humanoit) · [中文开发仓库](https://github.com/jecyxyf/humanoit)
 
-> 本文介绍项目结构和运行方法。当前编辑器界面仍为英文，文中的按钮名称与界面一致。
+> 中文分支默认使用简体中文。下文保留英文按钮名，方便对照原版。
+
+## 切换语言
+
+在首页“关于 Humanoit”旁的下拉框选择“简体中文”或“English”。进入编辑器后，也可以在 **设置 → 常规 → 编辑器 → 界面语言** 中选择语言，再点 **保存**。切换不需要重新加载角色。选择会保存在当前浏览器中，同一地址下次打开时继续使用。浏览器禁止存储时，首页选择只在当前页面生效。
+
+语言设置不写入角色项目。项目名、文件名和输入内容保持原样。缺少译文时显示英文原文。
 
 ## 目录结构
 
@@ -50,6 +56,7 @@ humanoit/
 ```text
 src/
 ├── start.js             根据页面入口加载工作区和角色数据
+├── i18n/                中英文切换和按功能划分的简体中文词条
 ├── app/                 编辑器界面与操作逻辑
 │   ├── editor.js        打开项目、编辑、撤销、重做和保存
 │   ├── frame.js         主界面布局与左侧功能栏
@@ -193,7 +200,9 @@ git push origin feature/zh-CN
 | `npm test` | 运行完整测试集，部分测试需要本机资源。 |
 | `npm run packages:audit -- --source-only` | 提交前检查源码中是否混入已知的受限资源。 |
 
-准备汉化时，先区分界面文字和内部标识。例如 [功能栏](src/app/frame.js) 中的 `Body` 同时用于显示和选择面板。按钮可以显示为“身体”，传给程序的标识仍应保留 `Body`，以免影响面板切换和旧项目。
+维护译文时，在 [src/i18n/](src/i18n/) 对应模块中用英文原文匹配中文。通用词条放在 `common.js`，启动和项目选择放在 `startup.js`。界面标签和内部标识分开处理。例如 [功能栏](src/app/frame.js) 显示“身体”，传给程序的标识仍为 `Body`。用户填写的名称和原样复制的内容用 `translate="no"` 保护。不要根据翻译后的标签判断按钮功能。
+
+运行 `node --test tests/app/language.test.mjs` 检查语言切换和回退。在 `npm run build:web` 后运行 `node tests/app/language.browser.mjs`，可用 Chrome 检查首页、模板搜索、语言记忆和窄屏布局。
 
 ## 联网与授权
 

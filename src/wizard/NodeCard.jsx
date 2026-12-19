@@ -7,7 +7,8 @@ import {
 } from 'lucide-react'
 import {Composer,imageError} from './Composer.jsx'
 import {ApparelReview,DraftDecision,DraftExceptions} from './ApparelReview.jsx'
-import {isApparel,proofSlot} from './apparel.js'
+import {isApparel,isPiece,proofSlot} from './apparel.js'
+import {t} from '../i18n/index.js'
 import {headStep} from './head.js'
 import {isFittingBranch} from './model.js'
 import {overviewContent} from './overview.js'
@@ -44,11 +45,11 @@ function IconButton({label,icon:Icon,...props}){
   return <button type="button" className="hw-card-icon" title={label} aria-label={label} {...props}><Icon size={15}/></button>
 }
 
-function FitDecision({title,busy,decide}){
+function FitDecision({node,busy,decide}){
   return <div className="hw-card-decision hw-review-actions">
     <button type="button" className="hw-card-btn" disabled={busy} onClick={()=>decide('reject')}>Reject</button>
     <button type="button" className="hw-card-btn hw-card-approve" disabled={busy} onClick={()=>decide('approve')}>
-      <Check size={14}/>Approve {title}
+      <Check size={14}/>Approve <b translate={isPiece(node.id)?'no':undefined}>{node.title}</b>
     </button>
   </div>
 }
@@ -58,7 +59,8 @@ function Viewer({items,initial,imageUrl,close,reviewImage,children}){
   const [index,setIndex]=useState(initial)
   const [zoom,setZoom]=useState(1)
   const [loaded,setLoaded]=useState(null)
-  const {id,label}=items[index]
+  const {id,label,translate,suffix}=items[index]
+  const caption=suffix?label+' · '+(translate==='no'?t(suffix):suffix):label
   const url=imageUrl(id)
   function cycle(delta){
     setIndex(i=>(i+delta+items.length)%items.length)
@@ -83,14 +85,14 @@ function Viewer({items,initial,imageUrl,close,reviewImage,children}){
           <span>{index+1} / {items.length}</span>
           <IconButton label="Next image" icon={ChevronRight} onClick={()=>cycle(1)}/>
         </>}
-        <strong title={label}>{label}</strong>
+        <strong key={id} translate={translate} title={caption}>{caption}</strong>
         <ZoomIn size={14}/>
         <input type="range" aria-label="Image magnification" min="1" max="5" step=".25" value={zoom}
           onChange={e=>setZoom(Number(e.target.value))}/>
         <IconButton label="Close preview" icon={X} onClick={close}/>
       </div>
       <div className="hw-viewer-scroll" key={id}>
-        {url?<img src={url} alt={label} onLoad={()=>setLoaded(id)}
+        {url?<img src={url} translate={translate} alt={caption} onLoad={()=>setLoaded(id)}
           style={{width:zoom*100+'%',height:zoom*100+'%'}}/>:'Preview unavailable'}
       </div>
       {url&&id===loaded&&id===reviewImage&&children}
@@ -105,7 +107,7 @@ function Template({id,disabled,act,notify,thumbnail,hasWork}){
     if(files.length!==1)return notify('Choose one template image.')
     const error=imageError(files[0])
     if(error)return notify(error)
-    if(hasWork&&!window.confirm('Replace the template and clear existing previews and dependent fits? Chat history stays.'))return
+    if(hasWork&&!window.confirm(t('Replace the template and clear existing previews and dependent fits? Chat history stays.')))return
     act({type:'template',files:[files[0]]}).catch(()=>{})
   }
   return <div className={'hw-template'+(over?' hw-over':'')+(hasWork&&id?' hw-compact':'')}
@@ -173,9 +175,9 @@ function Activity({node,phase}){
     </summary>
     {node.summary&&<p>{node.summary}</p>}
     {node.agents.map(agent=><div key={agent.id} className="hw-agent">
-      <strong>{agent.name}</strong>
+      <strong translate="no">{agent.name}</strong>
       <span>{agent.tokens==null?'Tokens unavailable':tokenCount.format(agent.tokens)+' tokens'}</span>
-      {agent.summary&&<div>{agent.summary}</div>}
+      {agent.summary&&<div translate="no">{agent.summary}</div>}
     </div>)}
   </details>
 }
@@ -204,7 +206,7 @@ function Conversation({node,thumbnail,state}){
     return ()=>observer.disconnect()
   },[])
   return <div className="hw-thread">
-    <div className="hw-messages" ref={list} role="log" aria-label={node.title+' conversation'}
+    <div className="hw-messages" ref={list} role="log" aria-label={isPiece(node.id)?'Garment conversation':node.title+' conversation'}
       onScroll={({currentTarget:el})=>{
         following.current=el.scrollHeight-el.scrollTop-el.clientHeight<12
         setAway(!following.current)
@@ -214,7 +216,7 @@ function Conversation({node,thumbnail,state}){
         {node.messages.map(message=><div key={message.id} className="hw-message" data-role={message.role}>
           <div><strong>{message.role==='user'?'You':message.role==='agent'?'Agent':'System'}</strong>
             <time>{clock.format(message.time)}</time></div>
-          {message.text&&<p>{message.text}</p>}
+          {message.text&&<p translate="no">{message.text}</p>}
           {!!message.images.length&&<div className="hw-message-images">
             {message.images.map((id,i)=><React.Fragment key={i}>
               {thumbnail(id,state.images[id]?.name||'Attachment '+(i+1))}
@@ -279,7 +281,7 @@ function OverviewList({state,rows,imageUrl}){
       const src=row.image&&imageUrl(row.image)
       return <div key={row.id} style={{'--hw-row-color':phases[phase].color}}>
         {src&&<img src={src} draggable={false} alt=""/>}
-        <b>{row.title}</b><Badge size="1.05em"/>
+        <b translate={isPiece(row.id)?'no':undefined}>{row.title}</b><Badge size="1.05em"/>
       </div>
     })}
   </div>
@@ -313,7 +315,7 @@ export function NodeOverview({state,pieces,node,imageUrl,phase=node.status}){
           </div>
         })}
       </div>:<Icon size="1.65em" strokeWidth={1.6}/>}
-    <strong>{node.title}</strong>
+    <strong translate={isPiece(node.id)?'no':undefined}>{node.title}</strong>
     <div className="hw-graph-phase">{caption&&<small>{caption}</small>}<span>{phases[phase].label}</span></div>
   </div>
 }
@@ -349,13 +351,18 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
   }
   function thumbnail(imageId,label,gallery){
     const url=imageUrl(imageId)
-    return <button type="button" className="hw-thumbnail" aria-label={'Inspect '+label} title={label}
+    const translate=gallery?.items[gallery.initial]?.translate??(state.images[imageId]?.name===label?'no':undefined)
+    return <button type="button" className="hw-thumbnail" translate={translate}
+      aria-label={translate?t('Inspect {name}',{name:label}):'Inspect '+label} title={label}
       disabled={!url} onClick={()=>{
         if(gallery)return setViewer(gallery)
         const items=[...Object.values(outputs),...node.messages.flatMap(m=>m.images)]
-          .map(image=>({id:image,label:image===sheet?title+' · Reference vs result':state.images[image]?.name||title}))
+          .map(image=>({id:image,label:image===sheet?title:state.images[image]?.name||title,suffix:image===sheet?'Reference vs result':undefined,
+            translate:isPiece(id)||image!==sheet&&state.images[image]?.name?'no':undefined}))
         const index=items.findIndex(item=>item.id===imageId)
         items[index].label=label
+        delete items[index].suffix
+        items[index].translate=translate
         setViewer({items,initial:index})
       }}>
       {url?<img src={url} draggable="false" alt={label}/>:<Images size={16}/>}
@@ -369,7 +376,8 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
   </>
   const comparison=sheet&&<Comparison url={imageUrl(sheet)} reviewing={reviewingFit} portrait={id==='head'||id==='hair'}
     draft={draft} accepted={accepted} previous={!reviewingFit&&node.decision==='rejected'} preview={preview}
-    open={()=>setViewer({items:[{id:sheet,label:title+(draft?' · Draft':accepted?' · Accepted draft':' · Approved views vs fitted result')}],initial:0})}/>
+    open={()=>setViewer({items:[{id:sheet,label:title,suffix:draft?'Draft':accepted?'Accepted draft':'Approved views vs fitted result',
+      translate:isPiece(id)?'no':undefined}],initial:0})}/>
   const details=<>
     {step&&<div className="hw-head-step" title={step.action}>
       <ScanFace size={14}/><strong>{step.label}</strong>
@@ -402,10 +410,10 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
     {node.scanId&&<button type="button" className="hw-card-btn" disabled={busy}
       onClick={()=>downloadScan(node.scanId)}><Download size={14}/> Download Tripo mesh (.glb)</button>}
   </>
-  return <article className="hw-card" aria-label={title} data-status={status} data-phase={phase}
+  return <article className="hw-card" aria-labelledby={'hw-title-'+id} data-status={status} data-phase={phase}
     style={{'--hw-status':phases[phase].color}}>
     <div className="hw-card-header">
-      <Icon size={17}/><h3 title={title}>{title}</h3>
+      <Icon size={17}/><h3 id={'hw-title-'+id} translate={isPiece(id)?'no':undefined} title={title}>{title}</h3>
       <span className="hw-card-status" role="status"><BadgeIcon size={14}/>{phases[phase].label}</span>
       {active&&['working','review','error','done','approved'].includes(status)&&
         <IconButton label="Restart step" icon={RotateCcw} disabled={busy} onClick={()=>setRestart(!restart)}/>}
@@ -447,7 +455,7 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
           </>}
       </div>
       {state.started&&<div className="hw-card-controls">
-        {reviewingFit&&<FitDecision title={title} busy={busy} decide={action}/>}
+        {reviewingFit&&<FitDecision node={node} busy={busy} decide={action}/>}
         {active&&fitting&&(status==='approved'||status==='done')&&<div className="hw-card-decision hw-fit-reopen">
           <button type="button" className="hw-card-btn" disabled={busy} onClick={()=>action('reject')}>Request changes</button>
         </div>}
@@ -468,7 +476,7 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
       </div>}
     </>}
     {viewer&&<Viewer {...viewer} imageUrl={imageUrl} close={()=>setViewer(null)} reviewImage={reviewingFit?sheet:draft}>
-      {reviewingFit?<FitDecision title={title} busy={busy} decide={action}/>:
+      {reviewingFit?<FitDecision node={node} busy={busy} decide={action}/>:
         <DraftDecision state={state} node={node} busy={busy} decide={action}/>}
     </Viewer>}
   </article>

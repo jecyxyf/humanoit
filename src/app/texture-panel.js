@@ -32,7 +32,10 @@ function field(ctx,tile,key){
   const slot='map'+tile+key,item=ctx.s.attachments[slot]
   const title=tile.replace('Underwear',' garment')+' '+(label[key]||key)
   const pick=attr(button(item?.name||'Choose image',()=>changeMap(ctx,slot),item?'Image':'Upload','texture-load'),{'aria-label':'Choose '+title.toLowerCase()})
-  if(item)pick.title=item.name+' · '+item.width+' × '+item.height
+  if(item){
+    pick.title=item.name+' · '+item.width+' × '+item.height
+    pick.querySelector('span').translate=false
+  }
   return div('texture-row',span('',label[key]||key),pick,item&&tool('X','Remove '+title.toLowerCase(),()=>changeMap(ctx,slot,true)))
 }
 export function texturePanel(ctx){

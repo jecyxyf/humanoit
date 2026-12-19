@@ -43,7 +43,10 @@ export function navigation(ctx){
   function update(){
     const camera=ctx.stage.camera
     const projection=camera.isOrthographicCamera?'Ortho':'Persp'
-    if(mode.textContent!==projection)mode.textContent=projection
+    if(mode.dataset.projection!==projection){
+      mode.dataset.projection=projection
+      mode.textContent=projection
+    }
     const m=camera.matrixWorldInverse.elements
     const key=camera.quaternion.toArray().join()
     if(key===last)return

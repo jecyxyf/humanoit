@@ -74,13 +74,12 @@ function downloadRow(item,signal,folder){
 }
 
 export function contentLibrary(signal,folder){
+  const inventory=(title,items)=>h('p','hint',title,' · ',items.flatMap(({name,label,packages},i)=>
+    [i?', ':'',name||label,packages?' (local)':'']))
   const contents=h('details','content-package',
     h('summary','',starter.title+' · v'+starter.revision,span('package-ready','Included')),
-    info('Body · '+starter.bodies.map(b=>b.name).join(', ')),
-    info('Face · '+starter.faces.map(f=>f.label).join(', ')),
-    info('Hands · '+starter.hands.map(f=>f.name).join(', ')),
-    info('Feet · '+starter.feet.map(f=>f.name+(f.packages?' (local)':'')).join(', ')),
-    info('Clothing · '+starter.garments.map(g=>g.name).join(', ')))
+    inventory('Body',starter.bodies),inventory('Face',starter.faces),inventory('Hands',starter.hands),
+    inventory('Feet',starter.feet),inventory('Clothing',starter.garments))
   const rows=[...libraryItems,...localFacePackages,...contentItems.filter(item=>item.kind==='feet')].map(item=>downloadRow(item,signal,folder))
   const guide=updateGuide(signal)
   const element=div('content-library',h('h3','package-section','Humanoit Content Library'),

@@ -32,6 +32,7 @@ export async function customDialog(ctx,modal,first,example=false){
   if(ctx.s.engine!=='epic')return ctx.notify('Custom mesh fitting requires the MetaHuman body model.')
   if(ctx.motion?.active)ctx.motion.stop()
   const {main,dialog,close}=modal('Custom mesh',{cls:'custom-window'})
+  dialog.dataset.i18n='character'
   const b=ctx.runtime.root,s=defaults()
   if(['head','camera'].includes(example))s.align.variant='head'
   const onlyHead=()=>s.align.variant==='head'
@@ -240,6 +241,7 @@ export async function customDialog(ctx,modal,first,example=false){
     const f=s[slot],name=f?.fileName||f?.name
     const fileButton=button(name||'Choose '+label.toLowerCase(),()=>open(slot),f?'FileBox':'Plus','scan-file')
     fileButton.title=name||label
+    if(name)fileButton.setAttribute('translate','no')
     fileButton.setAttribute('aria-label','Choose '+label.toLowerCase())
     const remove=()=>{if(slot==='file')reset();else{s.head=null;resetPins();rebuild(false)}}
     const subtitle=f?count(f.positions.length/3)+' points  ·  '+count(f.triangles.length/3)+' triangles':'OBJ or binary glTF'

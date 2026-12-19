@@ -2,6 +2,8 @@ import {memo,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ChevronRight,Maximize,Minus,Plus} from 'lucide-react'
 import {NodeCard,NodeOverview} from './NodeCard.jsx'
 import {phases} from './status.js'
+import {isPiece} from './apparel.js'
+import {t} from '../i18n/index.js'
 import {height,layout,pitch,width} from './graph-layout.js'
 import './graph.css'
 
@@ -72,6 +74,12 @@ export function Graph(props){
   const {nodes}=props.state
   const plan=useMemo(()=>layout(nodes),[nodes])
   const {phase}=props
+  function stepOption(id){
+    const status=phases[phase[id]].label
+    return <option value={id} key={id} translate={isPiece(id)?'no':undefined}>
+      {nodes[id].title} · {isPiece(id)?t(status):status}
+    </option>
+  }
   const viewport=useRef(null),drag=useRef(null)
   const [size,resize]=useState({w:0,h:0})
   const [focus,jump]=useState(()=>initialNode(nodes))
@@ -197,14 +205,14 @@ export function Graph(props){
           </button>
           {id==='clothing'&&plan.pieces.length>0&&<select aria-label="Jump to garment"
             value={plan.pieces.includes(selected)?selected:''} onChange={e=>go(e.target.value)}>
-            <option disabled value="">{plan.pieces.length} {plan.pieces.length===1?'piece':'pieces'}</option>
-            {plan.pieces.map(key=><option value={key} key={key}>{nodes[key].title} · {phases[phase[key]].label}</option>)}
+            <option disabled value="">{plan.pieces.length+(plan.pieces.length===1?' piece':' pieces')}</option>
+            {plan.pieces.map(stepOption)}
           </select>}
         </div>)}
       </div>
       <select aria-label="Jump to node" value={selected} onChange={e=>go(e.target.value)}>
         <option value="all">Workflow</option>
-        {plan.cards.map(({id})=><option key={id} value={id}>{nodes[id].title} · {phases[phase[id]].label}</option>)}
+        {plan.cards.map(({id})=>stepOption(id))}
       </select>
       <div className="hw-graph-controls">
         <button type="button" aria-label="Zoom out" title="Zoom out (−)" disabled={z<=minimum} onClick={()=>zoom(z-zoomStep)}><Minus size={14}/></button>

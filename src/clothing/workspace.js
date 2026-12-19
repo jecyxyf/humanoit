@@ -4,7 +4,7 @@ import {confirmResetTests} from './reset-dialog.js'
 import {templates,supportsTool,damageRegions,surfaceFamily,isPullover} from './definitions.js'
 import {committedBody} from '../app/committed-body.js'
 import {hasClothing} from './visibility.js'
-import {garmentProperties} from './properties.js'
+import {garmentProperties,customGarmentName} from './properties.js'
 import {fittedBandKeys} from './contact.js'
 import {fittedOutfit} from '../hair-studio/outfit.js'
 import {createLayerLight} from './layer-light.js'
@@ -96,8 +96,10 @@ export function clothingWorkspace(ctx){
   async function solveStill(item,snapshot,signal,{rebuild=false,interactive=true,report}={}){
     // Show the job that owns the solver, independent of the inspector selection.
     const label=span('','Queued'),percent=span()
-    const bar=attr(h('progress'),{max:100,'aria-label':'Baking '+item.name})
-    const hud=div('dynamic-progress cloth-progress',div('split',label,percent),div('cloth-name',item.name),bar)
+    const bar=attr(h('progress'),{max:100,'aria-label':'Baking cloth'})
+    const name=div('cloth-name',item.name)
+    if(customGarmentName(item))name.translate=false
+    const hud=div('dynamic-progress cloth-progress',div('split',label,percent),name,bar)
     ctx.dom.host.parentElement.append(hud)
     const remove=()=>hud.remove()
     signal.addEventListener('abort',remove,{once:true})
@@ -551,7 +553,8 @@ export function clothingWorkspace(ctx){
     if(markers)markers.hidden=!editing()||toolbar.hidden
     const playing=animate?testing:item?.pattern?!!bake:running||!paused&&instances().some(r=>r.instance.active)
     const label=animate?(playing?'Stop':'Play'):item?.pattern?(bake?'Cancel bake':'Bake drape'):playing?'Pause':'Simulate'
-    if(tools.run.textContent!==label){
+    if(tools.run.dataset.action!==label){
+      tools.run.dataset.action=label
       tools.run.replaceChildren(icon(playing?animate?'Square':'Pause':'Play'),span('',label))
       tools.run.setAttribute('aria-label',label)
     }
@@ -619,7 +622,7 @@ export function clothingWorkspace(ctx){
     tools={
       select:control('Select','MousePointer2',()=>setMode('select'),'Select a garment region in 3D'),
       pull:control('Pull','Hand',()=>setMode('pull'),'Drag fabric to test stretch and release'),
-      pin:control('Pin','Pin',()=>setMode('pin'),'Click fabric to toggle a pin, or hold Shift when releasing a pull.'),
+      pin:control('Pin fabric','Pin',()=>setMode('pin'),'Click fabric to toggle a pin, or hold Shift when releasing a pull.'),
       slide:control('Slide','Move',()=>setMode('slide'),'Drag the ribbon along the leg'),
       tear:control('Tear','Scissors',()=>setMode('tear'),'Place or enlarge an opening in the knit'),
       repair:control('Repair','Brush',()=>setMode('repair'),'Remove an opening or run from the test'),

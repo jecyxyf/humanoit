@@ -1,4 +1,4 @@
-import {button,info,section,select} from '../app/ui.js'
+import {attr,button,info,section,select,span} from '../app/ui.js'
 import {regions,stride} from './curves.js'
 import {setGuideWidth} from './guide-width.js'
 
@@ -92,11 +92,16 @@ export function resetEdits(ctx,ui,area){
     previous=inputs
     const next=plan(),ids=ui.guideFilter,group=groom.lockGroups?.[ui.groupIndex]
     const saved=group&&ids?.size===group.guides.length&&group.guides.every(id=>ids.has(id))
-    const selection=ids&&(saved?group.name:'Selection')
-    const scope=[selection,ui.zone&&regions[ui.zone]].filter(Boolean).join(' · ')||'All guides'
     reset.disabled=!next?.affected
-    hint.textContent=!next?'Open a fitted hairstyle to reset edits.':!next.count?'No guides selected in this section.':
-      scope+' · '+next.affected+' of '+next.count+(next.count===1?' guide':' guides')+' affected. Saved groups stay in place.'
+    if(!next||!next.count){
+      hint.textContent=!next?'Open a fitted hairstyle to reset edits.':'No guides selected in this section.'
+      return
+    }
+    const selection=ids&&(saved?attr(span('',group.name),{translate:'no'}):'Selection')
+    const scope=[selection,ui.zone&&regions[ui.zone]].filter(Boolean)
+    if(!scope.length)scope.push('All guides')
+    hint.replaceChildren(...scope.flatMap(label=>[label,' · ']),
+      next.affected+' of '+next.count+(next.count===1?' guide':' guides')+' affected. Saved groups stay in place.')
   }
   function commit(){
     if(ctx.loading)return

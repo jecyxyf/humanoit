@@ -10,6 +10,7 @@ import {addGarment,createWardrobe,duplicateGarment,fabrics,moveGarment,removeGar
   resetRegion,selectedGarment,setFabric,templates} from './wardrobe.js'
 import {applyZfab} from './wardrobe-zfab.js'
 import {garmentFields} from './panel-fields.js'
+import {customGarmentName,customPanelName,regionLabel} from './properties.js'
 import {damageRegions,supportsContact,isTop,garmentSlot,usesPulloverGrid} from './definitions.js'
 import './panel.css'
 
@@ -40,7 +41,9 @@ export function garmentLibrary(ctx){
     const {id,name,type,accessory}=preset
     const image=type==='accessory'?accessoryThumbnail(accessory.design):attr(h('img'),{src:'./thumbs/garments/'+(preset.slot?id:type)+'.webp',alt:''})
     const pick=button('',()=>add(s=>accessory?addAccessory(s,preset):addGarmentPreset(s,id)),'','garment-template','Add '+name)
-    pick.append(image,span('',name,icon('Plus',14)))
+    const caption=span('',name,icon('Plus',14))
+    if(type==='accessory')caption.translate=false
+    pick.append(image,caption)
     if(preset.slot){
       pick.classList.add('garment-product')
       ctx.clothing.prepareCard(pick,()=>{
@@ -55,7 +58,7 @@ export function garmentLibrary(ctx){
   function collection(pack){
     const n=pack.designs.length
     const all=n>1&&button(n===4?'Add all four':'Add all '+n,()=>add(s=>wearAccessorySet(s,pack)),'Plus','secondary small')
-    return [titleRow(pack.title,all),div('garment-library',accessoryPresets(pack).map(card))]
+    return [titleRow(attr(span('',pack.title),{translate:'no'}),all),div('garment-library',accessoryPresets(pack).map(card))]
   }
   const remote=div('stack')
   remote.hidden=true
@@ -116,12 +119,16 @@ function layer(ctx,item,index,items){
   const choice=pressed(button('',()=>ctx.clothing.select(item.id,item.region),'','garment-pick',item.name),isActive)
   const fabric=item.regions.whole.zfab?.name||fabrics[item.regions.whole.fabric]?.name
   const type=span('garment-type',templates[item.type].surface==='jewelry'?targetLabel(item):item.side==='both'&&templates[item.type].side?'Linked pair':fabric)
-  choice.append(patch,span('garment-title',item.name),type)
+  const caption=span('garment-title',item.name)
+  if(customGarmentName(item))caption.translate=false
+  if(item.regions.whole.zfab&&type.textContent===fabric)type.translate=false
+  choice.append(patch,caption,type)
   choice.setAttribute('aria-label',item.name)
   if(!isActive&&damageRegions(item).length){
     const label=type.textContent
     ctx.watch(()=>{
       const dirty=ctx.clothing.hasDraft(item.id)
+      if(item.regions.whole.zfab&&label===fabric)type.translate=dirty
       type.textContent=dirty?'Test changes':label
       type.classList.toggle('garment-test-note',dirty)
       choice.title=dirty?item.name+' · '+testNote:item.name
@@ -219,15 +226,18 @@ function garmentHeader(ctx,item,key){
   const side=metal||!templates[item.type].side?null:select('Wear on',[['both','Both legs'],['left','Left leg'],['right','Right leg']],item.side,
     value=>edit(wardrobe=>{selectedGarment(wardrobe).side=value}),'garment-side')
   const region=item.regions[key]
-  const list=Object.entries(item.regions).map(([k,r])=>[k,r.name])
+  const list=Object.keys(item.regions).map(k=>[k,regionLabel(item,k)])
   const pick=value=>ui.select(item.id,value)
   const regions=list.length>5||list.some(([,n])=>n.length>12)?
     select('Garment region',list,key,pick):
     choose('Garment region',list,key,pick,'garment-regions')
+  const custom=k=>item.pattern&&k!=='whole'&&customPanelName(item.regions[k].name)
+  for(const option of regions.querySelectorAll('option,button'))if(custom(option.dataset.id??option.value))option.translate=false
   const presets=region.zfab?{imported:region.zfab.name,...fabrics}:fabrics
   const preset=select('Fabric preset',presets,region.zfab?'imported':region.fabric,id=>{
     if(id!=='imported')edit(wardrobe=>setFabric(selectedGarment(wardrobe),key,id))
   })
+  if(region.zfab)preset.querySelector('option[value="imported"]').translate=false
   preset.title='Replace fabric and shader settings, keeping the dye'
   const load=item.pattern?tool('Upload','Import fabric (.zfab)',async()=>{
     const file=await readFile('.zfab')
@@ -238,10 +248,11 @@ function garmentHeader(ctx,item,key){
       if(load.isConnected)edit(wardrobe=>applyZfab(selectedGarment(wardrobe),key,data))
     }catch(e){ctx.notify(e.message||'Could not read that fabric.',true)}
   }):null
-  const scope=key==='whole'&&list.length>1?'All regions':region.name
+  const scope=span('garment-title',key==='whole'&&list.length>1?'All regions':regionLabel(item,key))
+  if(custom(key))scope.translate=false
   const header=div('stack garment-controls',
     div('split',name,div('garment-actions',pattern,side,save,duplicate,remove)),
-    !metal&&regions,!metal&&div('split',span('garment-title',scope),div('garment-actions garment-fabric',icon('SwatchBook'),preset,load)))
+    !metal&&regions,!metal&&div('split',scope,div('garment-actions garment-fabric',icon('SwatchBook'),preset,load)))
   if(metal){
     const digits=['Hands','Feet'].flatMap(area=>digitNames(area).map(d=>[d,digitLabel(area,d)]))
     const target=item.digit?select('Finger or toe',digits,item.digit,
@@ -316,14 +327,14 @@ function damageControls(ctx,item,active){
     const {openings,runs}=state
     const counts=openings+' opening'+(openings===1?'':'s')+' · '+runs+' run'+(runs===1?'':'s')
     const label=(state.dirty?'Test':state.baked?'Baked':'Intact')+' · '+counts
-    if(status.textContent!==label)status.textContent=label
+    if(status.dataset.state!==label){status.dataset.state=label;status.textContent=label}
     changes.hidden=!state.dirty
     bake.disabled=!state.canBake
     reset.disabled=!state.canReset
     restore.hidden=active!=='Damage'&&!state.baked
     restore.disabled=!state.canRestore
     const message=ctx.pending?'':state.blockedReason||''
-    if(reason.textContent!==message)reason.textContent=message
+    if(reason.dataset.message!==message){reason.dataset.message=message;reason.textContent=message}
   }
   ctx.watch(refresh)
   return {root,refresh}
@@ -362,7 +373,7 @@ function inspection(ctx,item,key,test){
     setTimeout(refresh,220)
   }
   queueMicrotask(refresh)
-  const reset=button('Reset '+(key==='whole'?'garment':item.regions[key].name.toLowerCase()),()=>replaceSettings(ctx,item,wardrobe=>{
+  const reset=button('Reset '+(key==='whole'?'garment':item.pattern?'panel':regionLabel(item,key).toLowerCase()),()=>replaceSettings(ctx,item,wardrobe=>{
     resetRegion(selectedGarment(wardrobe),key,presetRegions(item))
   }),'RotateCcw','link','Restore original settings for this region')
   return div('stack garment-inspection',div('split',h('h3','','Inspect'),reset),map,legend,stats)

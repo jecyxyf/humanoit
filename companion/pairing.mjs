@@ -83,12 +83,17 @@ export function pairing(file){
 }
 
 // No external assets or editor scripts run in the companion origin.
+// Only static copy goes here. The editor's fragment stays in the browser,
+// so old Companions still receive the exact same approval request.
+const copy=(zh,en)=>`<span lang="zh-CN">${zh}</span><span lang="en">${en}</span>`
+const retryMessage=copy('请返回编辑器，再次点击“连接”。','Return to the editor and choose Connect again.')
+
 function page(res,body,script=''){
   const nonce=secret()
   res.setHeader('Content-Security-Policy',`default-src 'none'; connect-src 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`)
   res.setHeader('Content-Type','text/html; charset=utf-8')
   res.end(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Humanoit Companion</title>
 <style nonce="${nonce}">
@@ -96,6 +101,8 @@ function page(res,body,script=''){
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1917;color:#f9f4ef;font:14px/1.5 system-ui,sans-serif}
 main{width:min(100%,470px);padding:24px}
 header{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:#ffb492}
+html[lang="zh-CN"] span[lang="en"],html[lang="en"] span[lang="zh-CN"]{display:none}
+select{margin-left:auto;color:#f9f4ef;background:#332f2b;border:1px solid #53483f;border-radius:6px;font:inherit;padding:5px}
 svg{width:21px;height:21px}
 h1{font-size:21px;letter-spacing:-.55px;margin:20px 0 10px}
 p{color:#d6cec6;margin:10px 0}
@@ -107,36 +114,52 @@ button:hover{filter:brightness(1.1)}
 button:focus-visible{outline:2px solid white;outline-offset:3px}
 button:disabled{opacity:.5;cursor:default}
 </style></head>
-<body><main><header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M7 10l3 3 6-6"/></svg>Humanoit Companion</header>
-${body}</main>${script?`<script nonce="${nonce}">${script}</script>`:''}</body></html>`)
+<body><main><header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M7 10l3 3 6-6"/></svg>Humanoit Companion
+<select aria-label="语言 / Language"><option value="zh-CN">简体中文</option><option value="en">English</option></select></header>
+${body}</main><script nonce="${nonce}">
+const language=document.querySelector('select')
+language.value=location.hash==='#lang=en'?'en':'zh-CN'
+language.onchange=()=>{document.documentElement.lang=language.value}
+language.onchange()
+${script}</script></body></html>`)
 }
 
 export function readyPage(res){
-  page(res,`<h1>Ready to connect</h1>
-<p>Return to Humanoit in your browser. If it doesn’t reconnect automatically, choose Connect. Allow local network access if prompted, then check the editor address before approving.</p>
-<p>Keep Humanoit Companion running while using native features. You can close this tab.</p>`)
+  page(res,`<h1>${copy('可以连接了','Ready to connect')}</h1>
+<p>${copy('请返回浏览器中的 Humanoit。如果没有自动重连，请点击“连接”。如有提示，请允许访问本地网络。授权前请核对编辑器地址。','Return to Humanoit in your browser. If it doesn’t reconnect automatically, choose Connect. Allow local network access if prompted, then check the editor address before approving.')}</p>
+<p>${copy('使用本机功能时，请保持 Humanoit Companion 运行。可以关闭此标签页。','Keep Humanoit Companion running while using native features. You can close this tab.')}</p>`)
+}
+
+function connectionError(res,status){
+  res.statusCode=status
+  const title=status===429?copy('连接请求过多，请稍后重试。','Too many connection requests. Try again later.'):
+    copy('连接请求无效。','Invalid connection request.')
+  page(res,`<h1>${title}</h1><p>${retryMessage}</p>`)
 }
 
 export function connectPage(res,query,origins,grants){
   const origin=query.get('origin'),nonce=query.get('nonce')
   const remember=grants.supportsRemember&&query.get('remember')==='1'
-  if(query.size!==(remember?3:2)||!origins.has(origin)||!uuid.test(nonce))return res.writeHead(400).end()
+  if(query.size!==(remember?3:2)||!origins.has(origin)||!uuid.test(nonce))return connectionError(res,400)
   const challenge=grants.begin(origin,remember)
-  if(!challenge)return res.writeHead(429).end()
+  if(!challenge)return connectionError(res,429)
   // origin is a canonical, validated web origin. All other substitutions are
   // restricted to UUID/base64url characters. The URL never carries a grant.
-  page(res,`<h1>Allow this editor to connect?</h1>
+  page(res,`<h1>${copy('允许此编辑器连接吗？','Allow this editor to connect?')}</h1>
 <code>${origin}</code>
-<p>This site can bake cloth and voice, process hair locally and change your provider settings. It can read verified character packages and install models or hair software. AI tools can send images to Google or Tripo and incur charges.</p>
-<p role="status">Only allow a site you trust. ${remember?'This browser can reconnect after Companion restarts until you choose Disconnect in Humanoit.':'Access ends when you disconnect, quit Companion or the temporary session expires.'}</p>
-<footer><button id="cancel">Cancel</button><button id="allow">Allow connection</button></footer>`,`
+<p>${copy('此网站可以烘焙布料和语音动画，在本机处理头发，更改服务商设置，读取已验证的角色资源包，以及安装模型或头发处理软件。AI 工具可能将图片发送给 Google 或 Tripo，并产生费用。','This site can bake cloth and voice, process hair locally and change your provider settings. It can read verified character packages and install models or hair software. AI tools can send images to Google or Tripo and incur charges.')}</p>
+<p role="status">${copy('请只允许你信任的网站连接。','Only allow a site you trust. ')}${remember?
+    copy('Companion 重启后，此浏览器仍可重连，直到你在 Humanoit 中点击“断开连接”。','This browser can reconnect after Companion restarts until you choose Disconnect in Humanoit.'):
+    copy('断开连接、退出 Companion 或临时会话到期后，授权即失效。','Access ends when you disconnect, quit Companion or the temporary session expires.')}</p>
+<template id="retry">${retryMessage}</template>
+<footer><button id="cancel">${copy('取消','Cancel')}</button><button id="allow">${copy('允许连接','Allow connection')}</button></footer>`,`
 const allow=document.querySelector('#allow')
 const statusText=document.querySelector('[role=status]')
 const editor=window.opener
 document.querySelector('#cancel').onclick=()=>window.close()
 function retry(){
   allow.disabled=true
-  statusText.textContent='Return to the editor and choose Connect again.'
+  statusText.replaceChildren(document.querySelector('#retry').content.cloneNode(true))
 }
 if(!editor||editor.closed)retry()
 allow.onclick=async event=>{

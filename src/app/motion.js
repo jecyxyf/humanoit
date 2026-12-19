@@ -30,6 +30,7 @@ export function motionPlayback(ctx){
     clips.Dance={label:'Dance',length:41.43333,fps:30,frames:1244,planted:true}
   }
   const label=id=>clips[id].label||labelOfClip(id)
+  const fileLabel=id=>id.startsWith('Local')&&!label(id).endsWith(' · baked')
   let serial=0,analysis,paintStrip=()=>{}
   function tag(){
     return JSON.stringify([selected,ready?.planted,ctx.dynamics.settings(),ctx.dynamics.tools()])
@@ -604,6 +605,7 @@ export function motionPlayback(ctx){
         const key=attr(button(name,()=>selectClip(id,!matchMedia('(prefers-reduced-motion: reduce)').matches),animated?'Play':'Smile','motion-item'),{
           'aria-label':name+(animated?' preview':' pose'),'data-clip':id
         })
+        if(fileLabel(id))key.querySelector('span').translate=false
         if(id==='Footsie'){
           footsieSeconds=span('motion-seconds')
           key.append(footsieSeconds)
@@ -623,7 +625,11 @@ export function motionPlayback(ctx){
       focus.hidden=!!item.footsie
       wear.hidden=!stockings.length
       setup.hidden=ctx.s.pose==='sitting'&&!!ctx.s.look.footDetail?.left&&!!ctx.s.digits.left?.toePlates
-      headline.textContent=label(selected)
+      if(headline.dataset.clip!==selected){
+        headline.dataset.clip=selected
+        headline.translate=!fileLabel(selected)
+        headline.textContent=label(selected)
+      }
       sub.textContent=loading?'Loading tracks…':isPose?'Facial pose':(enabled?running?'Playing':'Paused':'Ready')+' · '+item.fps+' fps'
       if(loading&&ready)sub.textContent='Preparing animation…'
       else if(takePlayer)sub.textContent=takePlayer.buffering?'Buffering motion…':(running?'Playing':'Paused')+' · Baked'+(measuredRate?' · '+measuredRate+' fps':'')

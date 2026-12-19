@@ -62,7 +62,7 @@ export function controlFinder(ctx,viewport,surface){
     }else hideHint()
   }
   function hideHint(){
-    if(ctx.dom.toast.textContent===hint)ctx.dom.toast.classList.remove('show')
+    if(ctx.notice===hint)ctx.dom.toast.classList.remove('show')
   }
   function pick({target,clientX,clientY},lock){
     const view=surface(target)

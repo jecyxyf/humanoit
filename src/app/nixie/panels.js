@@ -1,5 +1,6 @@
 import {attr,clamp,div,icon,h} from '../ui.js'
 import {pref,setPref} from '../preferences.js'
+import {searchLabels} from '../../i18n/dom.js'
 
 export function handle(root,panel,left,scope=''){
   const side=left?'left':'right',label=left?'character editor':'inspector',key=scope+side+'Width'
@@ -56,9 +57,9 @@ export function filterFields(ctx,fields,keep){
     ctx.fieldQuery=input.value
     const query=input.value.trim().toLowerCase()
     for(const row of rows){
-      const name=row.querySelector('label,.line-label,.metric-name')?.textContent||row.textContent
-      const title=row.closest('details')?.querySelector('summary')?.textContent||''
-      row.hidden=!(title+' '+(row.dataset.search||name)).toLowerCase().includes(query)
+      const name=row.querySelector('label,.line-label,.metric-name')||row
+      const title=row.closest('details')?.querySelector('summary')
+      row.hidden=!!query&&![title&&searchLabels(title),searchLabels(name),row.dataset.search].join(' ').toLowerCase().includes(query)
     }
     for(const g of groups){
       const children=rows.filter(row=>g.contains(row))

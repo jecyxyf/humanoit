@@ -72,7 +72,7 @@ export function cropReference(image,angle,apply){
   photo.src=image.src
   const box=div('ref-crop-box'),frame=div('ref-crop-frame',photo,box)
   const modal=attr(h('dialog','window ref-crop'),{'aria-label':'Crop '+angle.toLowerCase()+' reference'})
-  const fields=['Left','Top','Width','Height'].map(label=>attr(h('input'),{type:'number',min:0,'aria-label':label}))
+  const fields=['Left','Top','Width','Crop height'].map(label=>attr(h('input'),{type:'number',min:0,'aria-label':label}))
   const error=span('ref-crop-error')
   const save=button('Apply crop',async()=>{
     const [x,y,w,h]=values()

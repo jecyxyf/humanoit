@@ -4,6 +4,8 @@ import {attachmentPoints} from './pattern-tacks.js'
 import {validatePattern,sampleEdge,edgeLength,mirrorPanel,splitEdge,removePoint,cutPanel} from './pattern.js'
 import {panelBounds,transformPanel,edgeParameter,setLength,seamLength,nextPanelId,dropPanel,reversedSeam} from './draft-tools.js'
 import {drawDraft,svgElement} from './draft-render.js'
+import {customGarmentName,customPanelName} from './properties.js'
+import {language,t} from '../i18n/index.js'
 import './draft.css'
 
 const find=(pattern,id)=>pattern.panels.find(p=>p.id===id)
@@ -16,6 +18,24 @@ const buttons=[
   ['pin','Pin',Pin,'Click an edge to pin it, or inside a panel to add a pin.'],
   ['mirror','Mirror',FlipHorizontal2,'Create a mirrored copy of the selected panel.']
 ]
+
+// The editor also uses these words for clipping, locking, files and split views.
+const draftTerms={Cut:'Cut panel',Pin:'Pin panel',Open:'Open seam',Split:'Split edge'}
+function updateTerm(b){
+  const key=b.dataset.draftTerm
+  const label=language()==='en'?key:t(draftTerms[key])
+  b.querySelector('span').textContent=label
+  b.setAttribute('aria-label',label)
+}
+function draftButton(label,...args){
+  const b=button(label,...args)
+  if(Object.hasOwn(draftTerms,label)){
+    b.dataset.draftTerm=label
+    updateTerm(b)
+  }
+  return b
+}
+
 function num(label,value,aria,apply,min=-1e5,max=1e5){
   const input=attr(h('input'),{'aria-label':aria,type:'number',step:'any',min,max})
   input.value=Number(value.toFixed(2))
@@ -52,7 +72,8 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
   let view={x:0,y:0,scale:1},width=0,height=0,sentWidth=0,autoFit=true,frame=0
   const commands=new Map()
   for(const [key,label,icon,tip] of buttons){
-    const b=attr(button(label,()=>key==='mirror'?mirror():activate(key),'','',tip),{'aria-label':label})
+    const b=draftButton(label,()=>key==='mirror'?mirror():activate(key),'','',tip)
+    if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',label)
     b.prepend(createElement(icon,{width:14,height:14,'stroke-width':1.8,'aria-hidden':'true'}))
     toolbar.append(b);commands.set(key,b)
   }
@@ -219,6 +240,7 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
     if(!p)return
     const trash=title=>tool('Trash2',title,remove)
     const label=span('draft-caption',p.name||p.id)
+    if(customPanelName(p.name))label.translate=false
     if(seam!=null&&pattern.seams[seam]){
       const pair=pattern.seams[seam]
       const a=seamLength(find(pattern,pair.a.panel),pair.a),b=seamLength(find(pattern,pair.b.panel),pair.b)
@@ -233,7 +255,7 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
         detail.append(div('draft-row',span('draft-caption',name+' · '+(key==='a'?a:b).toFixed(1)+' mm'),field('From','start'),field('To','end'),'%'))
       }
       const joined=pair.strength!==0
-      detail.append(div('draft-row',pressed(button(joined?'Sewn':'Open',()=>edit(n=>{
+      detail.append(div('draft-row',pressed(draftButton(joined?'Sewn':'Open',()=>edit(n=>{
         n.seams[seam].strength=joined?0:1
       }),'','secondary small','Join these edges in NeDO'),joined)))
     }else if(point!=null||pin!=null){
@@ -245,7 +267,7 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
     }else if(edge!=null){
       const a=p.points[edge]
       const length=num('Length',edgeLength(p,edge),'Edge length in millimetres',v=>edit((n,p)=>{setLength(p,edge,v)}),.1)
-      const add=button('Split',()=>insert(panel,edge,.5),'Plus','link','Insert a midpoint')
+      const add=draftButton('Split',()=>insert(panel,edge,.5),'Plus','link','Insert a midpoint')
       const reset=button('Straight',()=>edit((n,p)=>{delete p.points[edge].cx;delete p.points[edge].cy}),'RotateCcw','link')
       const matches=pattern.seams.flatMap((s,i)=>[s.a,s.b].some(q=>q.panel===panel&&q.edge===edge)?[i]:[])
       const seams=attr(h('select'),{'aria-label':'Edit seam on edge'})
@@ -472,11 +494,15 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
       clearGesture();report(0);return
     }
     const changedId=id!==item.id||root.hidden
+    if(changedId||garment.dataset.name!==item.name){
+      garment.dataset.name=item.name
+      garment.translate=!item.name||!customGarmentName(item)
+      garment.textContent=item.name||'Pattern'
+    }
     const incoming=item.selection??item.draftSelection
     const incomingPanel=incoming?.panel||item.region
     const changedSelection=!!incoming&&['panel','edge','point','pin','seam'].some(k=>incoming[k]!==selection[k])
     if(!changedId&&source===item.pattern&&!changedSelection&&(!incomingPanel||incomingPanel===selection.panel||!find(pattern,incomingPanel))){
-      garment.textContent=item.name||'Pattern'
       // Inspector toggles can mutate edge elasticity in place.
       if(selection.edge!=null&&!drag)queuePaint()
       return
@@ -496,13 +522,18 @@ export function createDraft({host,onChange,onSelect=()=>{},onWidth=()=>{},onClos
       if(pattern.pins[picked.pin]?.panel===p.id)selection.pin=picked.pin
     }
     if(pending&&!find(pattern,pending.panel))pending=null
-    garment.textContent=item.name||'Pattern'
     root.hidden=false
     if(changedId){resize();autoFit=true}
     refresh()
     if(changedId){reshape();fit()}
   }
+  function translateDraft(){
+    for(const b of root.querySelectorAll('[data-draft-term]'))updateTerm(b)
+    paint()
+  }
+  document.addEventListener('humanoit-language',translateDraft)
   function destroy(){
+    document.removeEventListener('humanoit-language',translateDraft)
     cancelAnimationFrame(frame);hostObserver.disconnect();paperObserver.disconnect()
     root.remove();report(0)
   }

@@ -15,8 +15,8 @@ body:has(.canvas-host canvas[data-navigation=rotate]) .groom-cursor{display:none
  box-shadow:0 1px 4px #0002
 }
 .viewport-keys span{display:flex;align-items:center;gap:5px;white-space:nowrap}
-.viewport-keys kbd{background:#ffffff12;border:1px solid #ffffff32;border-radius:3px;padding:1px 4px;color:inherit;font:inherit}
-.viewport-keys .active kbd{color:#251c14;background:#ffc188;border-color:#ffcea1}
+.viewport-keys :is(kbd,.gesture-key){background:#ffffff12;border:1px solid #ffffff32;border-radius:3px;padding:1px 4px;color:inherit;font:inherit}
+.viewport-keys .active :is(kbd,.gesture-key){color:#251c14;background:#ffc188;border-color:#ffcea1}
 .viewport-keys:not(.held){animation:viewport-keys-fade .3s 3s forwards}
 @keyframes viewport-keys-fade{to{opacity:0}}
 .viewport:has(.sequence-transport) .viewport-keys{bottom:58px}

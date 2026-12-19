@@ -71,7 +71,9 @@ export function viewportCursor(controls,ctx=null){
       if(paired||key==='Ctrl + Shift')return paired&&key==='Ctrl + Shift'
       return e.altKey&&key.startsWith('Alt')||e.shiftKey&&key.includes('Shift')||ctrl&&key.includes('Ctrl')
     }
-    hint.replaceChildren(...keys.map(([key,label])=>span(active(key,label)?'active':'',h('kbd','',key),label)))
+    // Keep literal key caps intact. Mouse gestures also contain words to translate.
+    hint.replaceChildren(...keys.map(([key,label])=>span(active(key,label)?'active':'',
+      /click|drag|wheel/i.test(key)?span('gesture-key',key):h('kbd','',key),label)))
   }
   root.addEventListener('pointerenter',e=>{
     if(e.pointerType==='touch')return

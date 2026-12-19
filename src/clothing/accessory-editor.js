@@ -66,6 +66,7 @@ export function accessoryEditor(ctx,item){
     title.value=destination?.title??'My accessories'
   })
   const targets=[['ankle','Ankle'],...['Hands','Feet'].flatMap(area=>digitNames(area).map(d=>[d,digitLabel(area,d)]))]
+  for(const option of packs.querySelectorAll('option'))if(option.value)option.translate=false
   const placement=select('Placement',targets,target,v=>target=v)
   const sides=select('Side',[['left','Left'],['right','Right'],['both','Both']],side,v=>side=v)
   const finish=item?.regions.whole.material??base.finish
@@ -89,7 +90,7 @@ export function accessoryEditor(ctx,item){
         thickness:thickness.valueAsNumber,roundness:roundness.valueAsNumber},
       finish:{color:color.value,metalness:finish.metalness,roughness:finish.roughness}}
   }
-  const tool=choose('Drawing tool',[['path','Path'],['band','Band']],mode,value=>{
+  const tool=choose('Drawing tool',[['path','Path'],['band','Ring band']],mode,value=>{
     mode=value
     for(const b of tool.children)b.setAttribute('aria-pressed',String(b.dataset.id===mode))
     render()

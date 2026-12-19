@@ -1,5 +1,6 @@
 import {stockingDetail} from './stocking-pack.js'
 import {presetRegions} from './atelier.js'
+import {regionLabel} from './properties.js'
 import {setPleats} from './pleated-skirt.js'
 import {validateGathers} from './pattern.js'
 // Bind against the active document at each read. A save replaces the checkpoint
@@ -78,7 +79,7 @@ function number(ctx,description,read,write,options={}){
 }
 
 const physical=[
-  field('weight','Weight',10,1200,1,'g/m²',180),
+  field('weight','Fabric weight',10,1200,1,'g/m²',180),
   field('warp','Warp stiffness',0,100,1,'%',85),
   field('weft','Weft stiffness',0,100,1,'%',75),
   field('shear','Shear stiffness',0,100,1,'%',35),
@@ -93,7 +94,7 @@ const contact=[
   field('ratio','Rest length',40,150,1,'%',88),
   field('stiffness','Stiffness',0,200,1,'%',60),
   field('bulge','Edge bulge',0,100,1,'%',35),
-  field('grip','Grip',0,100,1,'%',68),
+  field('grip','Band grip',0,100,1,'%',68),
   field('recovery','Recovery time',0,1000,5,'ms',160)
 ]
 
@@ -196,7 +197,7 @@ export function garmentFields(ctx,item,key,active){
           'Pull past the break length to build damage. 100% is the original length.')
     ]))
   }else if(item.type==='sunveil'||item.type==='suntunic'){
-    if(key==='whole')contents.push(group('Cut',fields('fit',[
+    if(key==='whole')contents.push(group('Garment cut',fields('fit',[
       field('length',item.type==='sunveil'?'Train length':'Tunic length',75,125),
       field('ease','Flare',-20,30)])))
     if(key==='veil')contents.push(group('Wrap',fields('fit',[
@@ -209,7 +210,7 @@ export function garmentFields(ctx,item,key,active){
     }
   }else if(templates[item.type]?.slot){
     const dimensions={
-      ease:item.type==='cargo'?['Ease',-8,36]:['Ease',-5,16],height:[item.type==='knitCrew'?'Front tuck':'Height',0,100],
+      ease:item.type==='cargo'?['Ease',-8,36]:['Ease',-5,16],height:[item.type==='knitCrew'?'Front tuck':'Garment height',0,100],
       length:item.type==='cargo'?['Length',62,108]:['Length',85,115],scale:['Scale',85,115],tilt:['Tilt',-18,18,1,'°'],
       clearance:['Clearance',0,5,.1,'mm'],offset:['Offset',0,item.type==='lockChain'?50:14,.5,'mm'],
       thickness:['Thickness',.5,4,.05,'mm'],roundness:['Pleat depth',0,100],
@@ -218,7 +219,7 @@ export function garmentFields(ctx,item,key,active){
     const list=Object.keys(region.fit).map(k=>k==='fine'
       ?{key:k,label:'Fine double strand',type:'boolean',default:false}
       :field(k,...dimensions[k]))
-    if(list.length)contents.push(group(region.name,fields('fit',list)))
+    if(list.length)contents.push(group(regionLabel(item,key),fields('fit',list)))
     if(templates[item.type].fitted&&['whole','body','sleeves'].includes(key)){
       contents.push(group('Fabric properties',[
         ...fields('physical',physical),
@@ -229,7 +230,7 @@ export function garmentFields(ctx,item,key,active){
     const top=item.type==='sandTop'
     const dimensions={
       whole:[field('ease','Ease',-4,18),field('offset','Clearance',3,14,.5,'mm',3),
-        field('length',top?'Bodice length':'Leg length',top?80:92,top?115:130,1,'%',100)],
+        field('length',top?'Bodice length':'Shorts length',top?80:92,top?115:130,1,'%',100)],
       sleeves:[field('ease','Sleeve ease',-5,25),field('length','Sleeve length',75,103,1,'%',100)],
       cuffs:[field('length','Cuff length',50,150,1,'%',100)],
       waistband:[field('height','Rise',0,100,1,'%',50)]
@@ -282,7 +283,7 @@ export function garmentFields(ctx,item,key,active){
     ])))
     if(key==='whole')contents.push(group('Studio base',[
       row('Replaces',select('Replace Studio base',[
-        ['none','Neither'],['top','Top'],['bottom','Bottom'],['both','Both']
+        ['none','Neither'],['top','Upper half'],['bottom','Lower half'],['both','Both halves']
       ],item.baseCoverage??'none',v=>edit(target=>setBaseCoverage(target,v),'commit',true)),'read-row'),
       info('While visible, this garment hides the selected part of the Studio one-piece. Check openings from all sides.')
     ]))
@@ -331,7 +332,7 @@ export function garmentFields(ctx,item,key,active){
       },'commit',true)),...(high?[info('The knit continues under the skirt. The two thigh bands are hidden.')]:[])]))
     }
     if(key==='band'&&!(item.side==='both'&&region.fit.highTop))contents.push(group('Band position',fields('fit',[
-      field('height','Height',0,maxBandHeight(item.type),.1,'%',item.type==='stocking'?54:72),
+      field('height','Band height',0,maxBandHeight(item.type),.1,'%',item.type==='stocking'?54:72),
       field('tilt','Tilt',-18,18,.1,'°')
     ])))
     if(key==='bow')contents.push(group('Bow position',fields('fit',[

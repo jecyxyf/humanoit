@@ -1,4 +1,5 @@
 import {supportsPackageRoute} from '../../../services/package-catalog.mjs'
+import {language,t} from '../../i18n/index.js'
 import {companionCommand} from './install-command.js'
 import {companionPurpose} from './install-instructions.js'
 import {installCompanion} from '../companion.js'
@@ -57,7 +58,7 @@ function approve(signal,remember,offline){
   const popup=window.open('about:blank',nonce,'popup,width=490,height=515')
   if(!popup)throw Error('Allow pop-ups for this editor and choose Connect again.')
   popup.document.title='Humanoit Companion'
-  popup.document.body.textContent='Looking for Humanoit Companion on this computer…'
+  popup.document.body.textContent=t('Looking for Humanoit Companion on this computer…')
   return new Promise((resolve,reject)=>{
     let done=false
     function finish(grant,reason){
@@ -87,7 +88,7 @@ function approve(signal,remember,offline){
         if(done)return
         if(data.service!=='humanoit-companion'||data.protocol!==1)throw Error()
         if(remember&&data.supportsRemember===true)query.set('remember','1')
-        popup.location.replace(base+'/connect?'+query)
+        popup.location.replace(base+'/connect?'+query+'#lang='+language())
       }).catch(()=>finish(null,offline))
   })
 }

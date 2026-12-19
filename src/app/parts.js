@@ -137,7 +137,7 @@ export function stylePanel(ctx){
       toggle('Ground shadow',s.look.floor!==false,v=>ctx.edit(s=>s.look.floor=v))),closeLightPanel(ctx))
     const tints=['#ffb277','#ffd4ac','#ffebd9','#ffffff','#e4efff','#c8e5ff','#b3cbff']
     for(const {label,color,controls} of localLights){
-      const rows=controls.map(c=>component(ctx,c,look,{aria:label+' '+c.label.toLowerCase()}))
+      const rows=controls.map(c=>component(ctx,c.label==='Height'?{...c,label:'Light height'}:c,look,{aria:label+' '+c.label.toLowerCase()}))
       panel.append(section(ctx,label,[
         info('Move the light in the scene. Set intensity to zero to turn it off.'),
         ...rows,colorPicker(ctx,'Light color',tints,()=>ctx.s.look[color]??'#ffffff',
@@ -152,6 +152,7 @@ export function stylePanel(ctx){
     const choices=wardrobeItems[key].filter(option=>option.id==='none'||option.id===s.look[key])
     if(item)choices.push({id:'custom',name:item.name})
     const list=choices.length>1?[select(label,choices,s.look[key],v=>set(key,v))]:[]
+    if(item)list[0].querySelector('option[value="custom"]').translate=false
     const current=s.look[key]
     const footer=div('split',button('Import GLB',()=>ctx.addGarment(key),'Upload','link'))
     if(item)footer.append(button('Remove file',()=>ctx.removeGarment(key),'X','link'))
@@ -170,10 +171,10 @@ export function stylePanel(ctx){
   // Old mesh garments still use these colors. Empty slots have no fabric.
   const {outer,bottom,head,skirt}=s.look
   if(epic&&(outer==='warmup'||bottom==='trousers'||bottom==='longskirt'||head==='scarf'||skirt)){
-    panel.append(div('pad stack',outer==='warmup'&&style('top','Top',fabric),
-      (bottom==='trousers'||bottom==='longskirt'||skirt)&&style('shorts','Bottom',fabric),style('trim','Trim',fabric)))
+    panel.append(div('pad stack',outer==='warmup'&&style('top','Tops',fabric),
+      (bottom==='trousers'||bottom==='longskirt'||skirt)&&style('shorts','Bottoms',fabric),style('trim','Trim',fabric)))
   }
-  if(epic)panel.append(slot('outer','Outer layer'),slot('bottom','Bottom'),slot('head','Headwear'))
+  if(epic)panel.append(slot('outer','Outer layer'),slot('bottom','Bottoms'),slot('head','Headwear'))
   if(!epic||s.look.stockings>0)panel.append(section(ctx,'Hosiery',[field('stockings','Opacity'),field('stockTop','Cuff height',0,100,54)],true))
   panel.append(section(ctx,'Fabric',[field('details','Weave',0,100,74)]))
   return epic&&ctx.tab==='Clothing'?clothingPanel(ctx,panel):panel
@@ -394,6 +395,7 @@ export function posePanel(ctx){
     const all=ctx.body.jointNames.map(k=>[k,k.replace(/_/g,' ')])
     const picker=select('Selected joint',[['','Select a joint'],...all],ctx.joint||'',v=>ctx.selectJoint(v||null))
     const field=picker.querySelector('select')
+    field.classList.add('joint-picker')
     ctx.watch(()=>{if(field.value!==(ctx.joint||''))field.value=ctx.joint||''})
     tools.append(picker)
     panel.append(tools)
@@ -419,7 +421,7 @@ export function jointProperties(ctx,id,end=null){
       if(ctx.joint!==id||ctx.boneEnd!==end)return
       ctx.joint=ctx.boneEnd=null
       ctx.guides.paint()
-      const picker=ctx.dom.editor.querySelector('[aria-label="Selected joint"]')
+      const picker=ctx.dom.editor.querySelector('.joint-picker')
       if(picker)picker.value=''
     },
     render(watch){

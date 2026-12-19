@@ -1,4 +1,5 @@
 import {attr,button,choose,div,h,info,pressed,span,titleRow,toggle,tool} from '../app/ui.js'
+import {t} from '../i18n/index.js'
 import {listLipPresets,maxLipPresets,saveLipPreset,removeLipPreset} from '../app/storage.js'
 import {captureLipPreset,applyLipPreset,checkedLipPreset,matchesLipPreset} from './recipe.js'
 import './library.css'
@@ -72,8 +73,8 @@ export function lipLibrary(ctx){
     }catch(e){ctx.error(e)}
   }
   function tile(row){
-    const pick=attr(button('',()=>apply(row),'','lip-library-pick',row.name),{'aria-label':'Use lip preset · '+row.name})
-    pick.append(attr(h('img'),{alt:'',src:row.thumb}),span('',row.name))
+    const pick=attr(button('',()=>apply(row),'','lip-library-pick'),{'aria-label':'Use lip preset · '+row.name})
+    pick.append(attr(h('img'),{alt:'',src:row.thumb}),attr(span('',row.name),{translate:'no',title:row.name}))
     cards.push({row,pick})
     const menu=tool('Ellipsis','Lip preset options · '+row.name,()=>ctx.showMenu(menu,[
       [project?'Copy to My library':'Copy to this project','Copy',async()=>{
@@ -82,7 +83,7 @@ export function lipLibrary(ctx){
       ['Rename lip preset','FileText',()=>naming(row)],
       null,
       ['Remove lip preset','Trash2',async()=>{
-        if(!window.confirm('Remove “'+row.name+'” from '+(project?'this project':'My library')+'? The current lips and saved copies stay unchanged.'))return
+        if(!window.confirm(t('Remove “{name}” from {scope}? The current lips and saved copies stay unchanged.',{name:row.name,scope:t(project?'this project':'My library')})))return
         try{
           if(project)changeProject(ctx.s.lipLibrary.filter(r=>r.id!==row.id))
           else{

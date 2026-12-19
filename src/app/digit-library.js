@@ -108,9 +108,10 @@ export function digitLibrary(ctx,part,{items,optional,capture,same,apply,thumbna
     const pick=attr(button('',()=>{
       if(same(ctx.s,item.identity,side,pose()))return
       ctx.edit(s=>apply(s,item.identity,side,pose()))
-    },'',cls('-pick'),item.description||item.name),{'aria-label':'Apply '+item.name+' to '+target})
+    },'',cls('-pick'),personal?'':item.description||item.name),{'aria-label':'Apply '+item.name+' to '+target})
     const thumb=attr(span(cls('-thumb'),thumbnail(ctx,item)),{'aria-hidden':true})
     const name=span(cls('-name'),item.name)
+    if(personal)attr(name,{translate:'no',title:item.name})
     if(!personal&&!optional&&items.length===1&&item.description){
       pick.classList.add('digit-library-featured')
       name.append(span('digit-library-description',item.description))

@@ -1,4 +1,5 @@
 import {preference} from '../app/preferences.js'
+import {t} from '../i18n/index.js'
 import {researchHair} from './export-terms.js'
 import {listHairstyles,saveHairstyle,removeHairstyle,saveAsset,listRecentHairstyles,removeRecentHairstyle,saveRecentHairstyle} from '../app/storage.js'
 import {attr,h,div,span,info,button,tool,titleRow,pressed,icon} from '../app/ui.js'
@@ -97,7 +98,9 @@ export function libraryPanel(ctx,{open,generate,edit,remove,forget,signal}){
     const actions=div('groom-row')
     if(active)actions.append(button('Edit hairstyle',edit,'Scissors','secondary'))
     actions.append(button('Remove hair',remove,'X','secondary'))
-    area.append(titleRow(current),actions)
+    const heading=titleRow(current)
+    if(active&&(groom.title||attachments.groom?.name))heading.setAttribute('translate','no')
+    area.append(heading,actions)
     const studio=ctx.stage?.figure?.studio
     if(active&&researchHair(groom,studio?.asset,studio?.assetId??attachments.groom?.id))
       area.append(info('SAFE-Hair · Internal noncommercial research only.'))
@@ -131,7 +134,7 @@ export function libraryPanel(ctx,{open,generate,edit,remove,forget,signal}){
     const options=tool('Ellipsis','Manage '+entry.name,()=>ctx.showMenu(options,[
       ['Add to library','Library',()=>promote(entry)],
       ['Remove from project','Trash2',async()=>{
-        if(!window.confirm('Remove “'+entry.name+'” from Recent? This keeps the current hairstyle and any library copies.'))return
+        if(!window.confirm(t('Remove “{name}” from Recent? This keeps the current hairstyle and any library copies.',{name:entry.name})))return
         try{
           await removeRecentHairstyle(state.hairHistoryId,entry.recentId)
           forget(entry.recentId)
@@ -156,13 +159,15 @@ export function libraryPanel(ctx,{open,generate,edit,remove,forget,signal}){
     const local=source?.folderId&&ctx.origin?.file&&source.folderId===ctx.origin.folderId&&
       groom?.libraryId==='folder:local:'+source.file
     const selected=active&&(entry.recentId?!groom.libraryId&&groom.recentId===entry.recentId:groom.libraryId===id||local)
-    const pick=pressed(attr(h('button','hair-card',thumb?image:placeholder(),span('',researchHair(entry.groom,undefined,entry.item?.id)?'Research only · '+name:name)),{'aria-label':'Apply '+name,title:'Apply '+name}),selected)
+    const caption=attr(span('',name),{translate:'no'})
+    const label=researchHair(entry.groom,undefined,entry.item?.id)?span('','Research only · ',caption):caption
+    const pick=pressed(attr(h('button','hair-card',thumb?image:placeholder(),label),{'aria-label':'Apply '+name,title:'Apply '+name}),selected)
     pick.onclick=()=>applyStyle(ctx,entry)
     const box=div('hair-tile',pick)
     if(entry.recentId)recentOptions(box,entry)
     else if(!entry.builtIn){
       box.append(tool('Trash2','Delete '+name+' from library',async()=>{
-        if(!window.confirm('Remove “'+name+'” from the hair library? Saved projects will keep their copies.'))return
+        if(!window.confirm(t('Remove “{name}” from the hair library? Saved projects will keep their copies.',{name})))return
         try{await removeHairstyle(id);box.remove()}catch(e){ctx.error(e)}
       },'hair-trash'))
     }

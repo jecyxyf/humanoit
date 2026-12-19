@@ -158,6 +158,7 @@ function presetsPanel(ctx,panel,current,enabled,setPair,applyPreset){
   const user=div('eye-user')
   for(const [i,p] of stored.entries()){
     const apply=button(p.name,()=>applyPreset(p),'Eye','eye-saved')
+    apply.setAttribute('translate','no')
     apply.title=p.name
     user.append(div('eye-line',apply,
       tool('Download','Download '+p.name,()=>download(JSON.stringify(p,null,2),slug(p.name)+'.eyes.json','application/json')),

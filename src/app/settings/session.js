@@ -1,4 +1,5 @@
 import {currentCompanion} from '../../platform/companion.js'
+import {language,setLanguage} from '../../i18n/index.js'
 import {pref,preference,savePreferences} from '../preferences.js'
 import {baseColor,studioTint,previewLayers} from '../../studio/base-layer.js'
 import {fillPipeline} from '../../studio/preview-pipelines.js'
@@ -6,6 +7,7 @@ import {fillPipeline} from '../../studio/preview-pipelines.js'
 // Keep the scope boundary explicit. Credentials never enter either snapshot.
 export function settingsSession(ctx){
   const browser={
+    language:language(),
     hideResearchHair:preference('hideResearchHair'),
     toolsCollapsed:ctx.dom.gallery.classList.contains('collapsed'),
     toolsleftWidth:pref('toolsleftWidth',0),propertiesrightWidth:pref('propertiesrightWidth',0),
@@ -52,6 +54,7 @@ export function settingsSession(ctx){
         throw error
       }
     })
+    if(dirty('language'))setLanguage(draft.language)
     previewed=false
     // Only project edits participate in character Undo and Save project.
     const ranges=dirty('ranges'),camera=dirty('camera'),renderer=dirty('fill')

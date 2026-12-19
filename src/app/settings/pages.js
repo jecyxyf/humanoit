@@ -1,4 +1,5 @@
 import {packagesPage} from './packages.js'
+import {languages} from '../../i18n/index.js'
 import {attr,button,choose,div,fmt,h,info,pressed,select,span,titleRow,toggle} from '../ui.js'
 import {captureSizes,textureSizes,units} from '../preferences.js'
 import {companionPage} from './companion.js'
@@ -37,7 +38,9 @@ function editor(ctx,draft,change){
     reset.lastChild.textContent='Default widths'
   },'RotateCcw','secondary')
   reset.disabled=!draft.toolsleftWidth&&!draft.propertiesrightWidth
-  return div('settings-editor',h('h3','','Measurement units'),buttons,sample,
+  return div('settings-editor',
+    option('Interface language',select('Interface language',languages,draft.language,value=>change('language',value))),
+    h('h3','','Measurement units'),buttons,sample,
     check('Show slider limits',draft.showEnds,v=>change('showEnds',v),
       'Show minimum and maximum values below body sliders.'),
     option('Workspace',reset,'Character editor and Properties panels.'),
@@ -129,7 +132,7 @@ export function settingsPages(ctx,session,integrations,changed){
   const size=(key,label,choices)=>select(label,choices,draft[key],v=>change(key,+v))
   return [
     {title:'General',icon:'SlidersHorizontal',pages:[
-      {id:'editor',title:'Editor',fields:['units','showEnds','toolsCollapsed','toolsleftWidth','propertiesrightWidth'],aliases:'measurements cm mm in inches centimeters millimeters range limits',
+      {id:'editor',title:'Editor',fields:['language','units','showEnds','toolsCollapsed','toolsleftWidth','propertiesrightWidth'],aliases:'language measurements cm mm in inches centimeters millimeters range limits',
         content:editor(ctx,draft,change)},
       epic&&{id:'ranges',title:'Body ranges',fields:['ranges'],project:true,aliases:'pins bounds',
         content:bodyRanges(draft,change)}

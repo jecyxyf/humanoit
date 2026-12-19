@@ -14,13 +14,13 @@ export function skinPanel({read,change,base,saved,resetLabel,focus,stage,view,on
   root.innerHTML=`
     <div class="sk-intro">
       <div class="sk-actions"><button data-zoom="head">Face</button><button data-zoom="macro" title="Zoom to the cheek to inspect pores">Macro</button><button data-zoom="hands">Hand</button><button data-zoom="full">Body</button><button class="sk-reset">Reset skin</button></div>
-      <label class="sk-view">Inspect<select aria-label="Inspect skin">${views.map(v=>'<option>'+v+'</option>').join('')}</select></label>
+      <label class="sk-view">Inspect<select aria-label="Inspect skin">${views.map(v=>'<option value="'+v+'">'+v+'</option>').join('')}</select></label>
       <label class="sk-view">Library<select aria-label="Skin library"></select></label>
       <span class="sk-library-status" role="status" hidden></span>
       <button type="button" class="sk-packages" hidden>Open Packages</button>
       <div class="sk-tone"><label>Base tone <input type="color" aria-label="Custom skin tone"></label><output></output></div>
       <div class="sk-colors">${tones.map(t=>`<button aria-label="Skin tone ${t}" title="${t}" style="background:${t}"></button>`).join('')}</div>
-      <label class="sk-view">Finish<select aria-label="Skin finish">${Object.keys(finishes).map(v=>'<option>'+v+'</option>').join('')}<option disabled>Custom</option></select></label>
+      <label class="sk-view">Skin finish<select aria-label="Skin finish">${Object.keys(finishes).map(v=>'<option value="'+v+'">'+v+'</option>').join('')}<option disabled value="Custom">Custom</option></select></label>
     </div>
     ${groups.map(({name,controls})=>`<details ${name==='Library detail'?'class="sk-library"':''} ${(open.get(name)??['Library detail','Body detail','Pigment'].includes(name))?'open':''}>
       <summary>${name}</summary>

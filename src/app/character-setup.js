@@ -1,3 +1,4 @@
+import {languageSelect} from '../i18n/dom.js'
 import {libraryItems} from '../../services/content-catalog.mjs'
 import {characterBase,characterPackages,characterInstallSize,missingCharacter,requiredKeys,sourceManifest} from '../../services/character-catalog.mjs'
 import {managed,modelRoute} from '../../services/package-catalog.mjs'
@@ -33,7 +34,7 @@ async function openSetup({referenceOnly=false,startup=false}){
   const notice=div('character-terms')
   let task,ready=false,coreReady=false,installed=false,queue=[],verified=[]
   progress.hidden=install.hidden=recheck.hidden=true
-  dialog.append(div('modal-top',h('h2','',icon('Download'),'Editor files')),
+  dialog.append(div('modal-top',h('h2','',icon('Download'),'Editor files'),startup&&languageSelect()),
     div('modal-main',title,list,notice,progress,status),div('modal-bottom',recheck,cancel,install))
   const done=new Promise(resolve=>{
     dialog.onclose=()=>{lifetime.abort();task?.abort();dialog.remove();resolve({ready,coreReady,installed,verified})}
@@ -94,7 +95,7 @@ async function openSetup({referenceOnly=false,startup=false}){
     install.hidden=true
     recheck.hidden=false
     recheck.disabled=true
-    notice.replaceChildren(info(message+' Your projects and downloads will stay on this computer.'))
+    notice.replaceChildren(h('p','hint',message,' Your projects and downloads will stay on this computer.'))
     status.textContent='Checking the installer…'
     try{
       const [{commandPanel},{install:installer}]=await Promise.all([
@@ -168,7 +169,7 @@ async function openSetup({referenceOnly=false,startup=false}){
           await transferPackage(item,item.route,task.signal,(bytes=0,label)=>{
             if(label)stage=label
             progress.value=(index+(item.bytes?Math.min(.95,bytes/item.bytes):0))/queue.length
-            status.textContent=prefix+' · '+(bytes>0&&bytes<item.bytes?Math.floor(100*bytes/item.bytes)+'%':stage||'Verifying…')
+            status.replaceChildren(prefix,' · ',bytes>0&&bytes<item.bytes?Math.floor(100*bytes/item.bytes)+'%':stage||'Verifying…')
           })
         }catch(error){
           // Only independent extras may fail without stopping the queue.

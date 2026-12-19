@@ -76,6 +76,7 @@ export function sequenceControls(ctx){
         for(const [key,data] of custom)if(data[kind])items.push([key,data[kind].asset])
       }
       const field=select(title+' sequence',items,id,key=>{c[c.mode]=key;api.change()})
+      for(const option of field.querySelectorAll('option'))if(custom.has(option.value))option.translate=false
       const meta=timing()?.[kind]
       const sub=span('sequence-meta',meta?meta.frames+' keys · '+Number(meta.fps.toFixed(3))+' fps · '+(meta.length??(meta.frames-1)/meta.fps).toFixed(3)+' s':id?'This template has no '+kind+' keys.':'Use the authored '+kind+' pose.')
       if(meta)sub.title=field.querySelector('select').title=meta.asset
